@@ -193,7 +193,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_language_en(tr(&strings, "language_en").into());
     ui.set_tr_language_fa(tr(&strings, "language_fa").into());
     ui.set_scale_message(tr(&strings, "scale_current").into());
+    ui.set_status_message(tr(&strings, "status_ready").into());
 
+    let scale_saved_template = tr(&strings, "scale_saved");
     let weak = ui.as_weak();
     ui.on_save_scale(move |index| {
         let Some(window) = weak.upgrade() else { return; };
@@ -201,49 +203,56 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         match save_scale_index(index) {
             Ok(()) => {
                 let percent = (SCALE_FACTORS[index] * 100.0).round() as u32;
-                window.set_scale_message(format!("مقیاس {}٪ ذخیره شد؛ برای اعمال، راه‌اندازی مجدد را بزنید.", percent).into());
+                window.set_scale_message(scale_saved_template.replace("{percent}", &percent.to_string()).into());
             }
             Err(error) => window.set_scale_message(error.into()),
         }
     });
 
 
+    let language_saved_message = tr(&strings, "language_saved");
     let weak = ui.as_weak();
     let language_choices_for_save = language_choices.clone();
     ui.on_save_language(move |index| {
         let choice = language_choices_for_save.get(index as usize).map(String::as_str).unwrap_or("auto");
         if let Some(window) = weak.upgrade() {
             match write_setting("language", choice) {
-                Ok(()) => window.set_language_message("Language preference saved. Restart the application to apply it.".into()),
+                Ok(()) => window.set_language_message(language_saved_message.clone().into()),
                 Err(error) => window.set_language_message(error.into()),
             }
         }
     });
 
+    let messages_for_scan = strings.clone();
     let weak = ui.as_weak();
     ui.on_select_folder(move || {
         let Some(window) = weak.upgrade() else { return; };
         window.set_scan_enabled(false);
-        window.set_status_message("در انتظار انتخاب پوشه…".into());
+        window.set_status_message(tr(&messages_for_scan, "status_selecting").into());
         let weak = weak.clone();
+        let messages = messages_for_scan.clone();
         thread::spawn(move || {
-            let selected = rfd::FileDialog::new().set_title("انتخاب پوشه تصاویر").pick_folder();
+            let selected = rfd::FileDialog::new().set_title("Select image folder").pick_folder();
             let message = match selected {
-                None => "انتخاب پوشه لغو شد.".to_string(),
+                None => tr(&messages, "status_cancelled"),
                 Some(folder) => {
                     let display_path = folder.display().to_string();
                     match scan_folder(&folder) {
                         Ok((count, inaccessible, job_id)) => {
                             let weak_for_update = weak.clone();
+                            let summary = tr(&messages, "summary_scan_done")
+                                .replace("{count}", &count.to_string())
+                                .replace("{inaccessible}", &inaccessible.to_string())
+                                .replace("{job_id}", &job_id.to_string());
                             let _ = slint::invoke_from_event_loop(move || {
                                 if let Some(window) = weak_for_update.upgrade() {
                                     window.set_selected_folder(display_path.clone().into());
-                                    window.set_scan_summary(format!("{count} تصویر به صف اضافه شد؛ {inaccessible} مسیر غیرقابل‌دسترسی؛ شناسه کار: {job_id}").into());
+                                    window.set_scan_summary(summary.into());
                                 }
                             });
-                            format!("اسکن کامل شد: {count} تصویر پیدا شد.")
+                            tr(&messages, "status_scan_done").replace("{count}", &count.to_string())
                         }
-                        Err(error) => format!("خطا: {error}"),
+                        Err(error) => tr(&messages, "status_scan_error").replace("{error}", &error),
                     }
                 }
             };
