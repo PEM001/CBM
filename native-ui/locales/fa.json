@@ -50,5 +50,10 @@
   "processing_error": "خطای پردازش: {error}",
   "image_started": "در حال پردازش: {name}",
   "processing_stats": "{processed} از {total} پردازش‌شده · {completed} موفق · {skipped} ردشده · {failed} ناموفق",
-  "processing_not_ready": "ابتدا یک پوشه را اسکن کنید."
+  "processing_not_ready": "ابتدا یک پوشه را اسکن کنید.",
+  "quality_title": "کیفیت فشرده‌سازی",
+  "quality_desc": "سطح کیفیت را از ۵۰ تا ۱۰۰ انتخاب کنید. مقدار بالاتر معمولاً جزئیات بیشتری حفظ می‌کند و فایل بزرگ‌تری می‌سازد. مقدار پیش‌فرض ۸۰ است.",
+  "quality_current": "کیفیت انتخاب‌شده: {quality}",
+  "quality_saved": "کیفیت فشرده‌سازی {quality} ذخیره شد.",
+  "quality_error": "ذخیره کیفیت فشرده‌سازی ناموفق بود."
 }
