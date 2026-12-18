@@ -47,10 +47,21 @@ export component MainWindow inherits Window {
     in-out property <string> selected-folder: root.tr_folder_empty;
     in-out property <string> scan-summary: root.tr_queue_empty;
     in-out property <bool> scan-enabled: true;
+    in-out property <bool> job-ready: false;
+    in-out property <bool> processing-running: false;
+    in-out property <bool> processing-paused: false;
+    in-out property <string> tr_start_processing: "";
+    in-out property <string> tr_pause_processing: "";
+    in-out property <string> tr_resume_processing: "";
+    in-out property <string> tr_stop_processing: "";
     callback select-folder();
     callback save-scale(int);
     callback restart-app();
     callback save-language(int);
+    callback start-processing();
+    callback pause-processing();
+    callback resume-processing();
+    callback stop-processing();
 
     VerticalLayout {
         spacing: 0px;
@@ -198,6 +209,30 @@ export component MainWindow inherits Window {
                                     color: #2563eb;
                                     font-size: 15px;
                                     horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Button {
+                                        text: root.tr_start_processing;
+                                        primary: true;
+                                        enabled: root.job-ready && !root.processing-running && !root.processing-paused;
+                                        clicked => { root.start-processing(); }
+                                    }
+                                    Button {
+                                        text: root.tr_pause_processing;
+                                        enabled: root.processing-running;
+                                        clicked => { root.pause-processing(); }
+                                    }
+                                    Button {
+                                        text: root.tr_resume_processing;
+                                        enabled: root.processing-paused;
+                                        clicked => { root.resume-processing(); }
+                                    }
+                                    Button {
+                                        text: root.tr_stop_processing;
+                                        enabled: root.processing-running || root.processing-paused;
+                                        clicked => { root.stop-processing(); }
+                                    }
                                 }
                             }
                         }
