@@ -88,6 +88,7 @@ app.whenReady().then(() => {
       let stdoutBuffer = '';
       let stderr = '';
       let engineError = '';
+      let terminalEvent = null;
       child.stdout.setEncoding('utf8');
       child.stderr.setEncoding('utf8');
       child.stdout.on('data', chunk => {
@@ -99,6 +100,8 @@ app.whenReady().then(() => {
           try {
             const event = JSON.parse(line);
             if (event.event === 'error') engineError = event.message || 'خطای موتور فشرده‌سازی';
+            if (event.event === 'completed' || event.event === 'stopped') terminalEvent = event.event;
+            if (event.event === 'completed' || event.event === 'stopped') terminalEvent = event.event;
             mainWindow?.webContents.send('engine:event', event);
           } catch { /* ignore non-JSON diagnostic lines */ }
         }
@@ -114,7 +117,7 @@ app.whenReady().then(() => {
             mainWindow?.webContents.send('engine:event', event);
           } catch {}
         }
-        if (code === 0) resolve({ ok: true });
+        if (code === 0) resolve({ ok: true, outcome: terminalEvent });
         else reject(new Error(engineError || stderr.trim() || `موتور با کد ${code} متوقف شد.`));
       });
     });
