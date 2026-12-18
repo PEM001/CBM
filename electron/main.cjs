@@ -6,6 +6,7 @@ const { promisify } = require('node:util');
 const execFileAsync = promisify(execFile);
 
 let mainWindow;
+let activeEngineChild = null;
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -45,6 +46,14 @@ app.whenReady().then(() => {
     const executable = path.join(__dirname, '..', 'engine', 'target', 'release', 'caesium-bulk-engine.exe');
     const exists = fs.existsSync(executable);
     return { connected: exists, executable, message: exists ? 'موتور Rust آماده است.' : 'ابتدا موتور Rust را با cargo build --release بسازید.' };
+  });
+  ipcMain.handle('engine:command', (_event, command) => {
+    if (!['pause', 'resume', 'stop'].includes(command)) throw new Error('فرمان موتور معتبر نیست.');
+    if (!activeEngineChild || activeEngineChild.killed || !activeEngineChild.stdin.writable) {
+      throw new Error('پردازشی برای کنترل وجود ندارد.');
+    }
+    activeEngineChild.stdin.write(command + '\\n');
+    return { ok: true, command };
   });
   ipcMain.handle('engine:scan', async (_event, rootFolder) => {
     if (typeof rootFolder !== 'string' || !rootFolder.trim()) throw new Error('پوشه ورودی معتبر نیست.');
@@ -93,8 +102,8 @@ app.whenReady().then(() => {
         }
       });
       child.stderr.on('data', chunk => { stderr += chunk; });
-      child.on('error', error => reject(error));
-      child.on('close', code => {
+      child.on('error', error => { if (activeEngineChild === child) activeEngineChild = null; reject(error); });
+      child.on('close', code => {\n        if (activeEngineChild === child) activeEngineChild = null;
         if (stdoutBuffer.trim()) {
           try {
             const event = JSON.parse(stdoutBuffer);
