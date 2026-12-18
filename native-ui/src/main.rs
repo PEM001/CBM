@@ -253,7 +253,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_quality_message(tr(&strings, "quality_current").replace("{quality}", &QUALITY_LEVELS[quality_index].to_string()).into());
     ui.set_status_message(tr(&strings, "status_ready").into());
     ui.set_format_index(load_index("format", 0, 4) as i32);
-    ui.set_resize_index(load_index("resize", 0, 1) as i32);
+    ui.set_resize_index(load_index("resize", 0, 6) as i32);
     ui.set_subsampling_index(load_index("subsampling", 0, 4) as i32);
     ui.set_png_quality_index(load_index("png_quality", 3, 10) as i32);
     ui.set_png_optimization_index(load_index("png_optimization", 6, 6) as i32);
