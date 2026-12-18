@@ -2,6 +2,7 @@ use caesium_bulk_engine::database::Database;
 use caesium_bulk_engine::models::JobStatus;
 use caesium_bulk_engine::scanner::Scanner;
 use slint::ComponentHandle;
+use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
@@ -9,6 +10,9 @@ use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 slint::include_modules!();
+
+const EN_LOCALE: &str = include_str!("../locales/en.json");
+const FA_LOCALE: &str = include_str!("../locales/fa.json");
 
 const SCALE_FACTORS: [f32; 9] = [0.75, 0.85, 0.90, 1.00, 1.10, 1.25, 1.50, 1.75, 2.00];
 
@@ -27,19 +31,69 @@ fn database_path() -> PathBuf {
     app_data_dir().join("history.sqlite3")
 }
 
+
+fn read_setting(key: &str) -> Option<String> {
+    fs::read_to_string(settings_path()).ok()?.lines()
+        .find_map(|line| line.strip_prefix(&format!("{key}=")).map(str::to_string))
+}
+
+fn write_setting(key: &str, value: &str) -> Result<(), String> {
+    let dir = app_data_dir();
+    fs::create_dir_all(&dir).map_err(|error| format!("Could not create settings folder: {error}"))?;
+    let path = settings_path();
+    let mut lines = fs::read_to_string(&path).unwrap_or_default().lines()
+        .filter(|line| !line.starts_with(&format!("{key}=")))
+        .map(str::to_string).collect::<Vec<_>>();
+    lines.push(format!("{key}={value}"));
+    fs::write(path, lines.join("\n") + "\n")
+        .map_err(|error| format!("Could not save settings: {error}"))
+}
+
+fn resolve_language() -> String {
+    let preference = read_setting("language").unwrap_or_else(|| "auto".into());
+    if preference != "auto" { return preference; }
+    let system_locale = sys_locale::get_locale().unwrap_or_else(|| "en".into());
+    system_locale.split(|character| character == '-' || character == '_')
+        .next().unwrap_or("en").to_ascii_lowercase()
+}
+
+fn load_translations() -> (String, Value) {
+    let language = resolve_language();
+    let custom_path = app_data_dir().join("locales").join(format!("{language}.json"));
+    let contents = fs::read_to_string(custom_path).ok().or_else(|| match language.as_str() {
+        "fa" => Some(FA_LOCALE.to_string()),
+        "en" => Some(EN_LOCALE.to_string()),
+        _ => None,
+    }).unwrap_or_else(|| EN_LOCALE.to_string());
+
+    let mut merged = serde_json::from_str::<Value>(EN_LOCALE)
+        .expect("embedded English locale must be valid");
+    if let (Some(target), Ok(source)) = (
+        merged.as_object_mut(),
+        serde_json::from_str::<Value>(&contents),
+    ) {
+        if let Some(source) = source.as_object() {
+            for (key, value) in source {
+                target.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    (language, merged)
+}
+
+fn tr(strings: &Value, key: &str) -> String {
+    strings.get(key).and_then(Value::as_str).unwrap_or(key).to_string()
+}
+
 fn load_scale_index() -> usize {
-    let Ok(contents) = fs::read_to_string(settings_path()) else { return 3; };
-    let Some(value) = contents.lines().find_map(|line| line.strip_prefix("scale=")) else { return 3; };
+    let Some(value) = read_setting("scale") else { return 3; };
     let Ok(scale) = value.parse::<f32>() else { return 3; };
     SCALE_FACTORS.iter().position(|candidate| (*candidate - scale).abs() < 0.001).unwrap_or(3)
 }
 
 fn save_scale_index(index: usize) -> Result<(), String> {
     let scale = SCALE_FACTORS.get(index).copied().ok_or("مقیاس انتخاب‌شده معتبر نیست.")?;
-    let dir = app_data_dir();
-    fs::create_dir_all(&dir).map_err(|error| format!("ساخت پوشه تنظیمات ناموفق بود: {error}"))?;
-    fs::write(settings_path(), format!("scale={scale:.2}\n"))
-        .map_err(|error| format!("ذخیره تنظیمات ناموفق بود: {error}"))
+    write_setting("scale", &format!("{scale:.2}"))
 }
 
 fn now_unix() -> i64 {
@@ -75,11 +129,45 @@ fn scan_folder(root: &Path) -> Result<(u64, u64, i64), String> {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::env::set_var("SLINT_STYLE", "fluent");
     let scale_index = load_scale_index();
+    let preference = read_setting("language").unwrap_or_else(|| "auto".into());
+    let (language, strings) = load_translations();
     std::env::set_var("SLINT_SCALE_FACTOR", SCALE_FACTORS[scale_index].to_string());
 
     let ui = MainWindow::new()?;
     ui.set_scale_index(scale_index as i32);
-    ui.set_scale_message(format!("مقیاس فعلی: {}٪", (SCALE_FACTORS[scale_index] * 100.0).round() as u32).into());
+    ui.set_language_index(match preference.as_str() { "en" => 1, "fa" => 2, _ => 0 });
+    ui.set_is_rtl(language == "fa");
+    ui.set_tr_app_description(tr(&strings, "app_description").into());
+    ui.set_tr_native_version(tr(&strings, "native_version").into());
+    ui.set_tr_workspace(tr(&strings, "workspace").into());
+    ui.set_tr_dashboard(tr(&strings, "dashboard").into());
+    ui.set_tr_settings(tr(&strings, "settings").into());
+    ui.set_tr_safe_processing(tr(&strings, "safe_processing").into());
+    ui.set_tr_safe_message(tr(&strings, "safe_message").into());
+    ui.set_tr_dashboard_title(tr(&strings, "dashboard_title").into());
+    ui.set_tr_folder_title(tr(&strings, "folder_title").into());
+    ui.set_tr_folder_desc(tr(&strings, "folder_desc").into());
+    ui.set_tr_select_scan(tr(&strings, "select_scan").into());
+    ui.set_tr_folder_empty(tr(&strings, "folder_empty").into());
+    ui.set_tr_queue_empty(tr(&strings, "queue_empty").into());
+    ui.set_tr_processing_status(tr(&strings, "processing_status").into());
+    ui.set_tr_image_count(tr(&strings, "image_count").into());
+    ui.set_tr_migration_title(tr(&strings, "migration_title").into());
+    ui.set_tr_migration_desc(tr(&strings, "migration_desc").into());
+    ui.set_tr_app_settings(tr(&strings, "app_settings").into());
+    ui.set_tr_scale_title(tr(&strings, "scale_title").into());
+    ui.set_tr_scale_desc(tr(&strings, "scale_desc").into());
+    ui.set_tr_save_scale(tr(&strings, "save_scale").into());
+    ui.set_tr_restart(tr(&strings, "restart").into());
+    ui.set_tr_restart_hint(tr(&strings, "restart_hint").into());
+    ui.set_tr_appearance_title(tr(&strings, "appearance_title").into());
+    ui.set_tr_appearance_desc(tr(&strings, "appearance_desc").into());
+    ui.set_tr_language_title(tr(&strings, "language_title").into());
+    ui.set_tr_language_desc(tr(&strings, "language_desc").into());
+    ui.set_tr_language_auto(tr(&strings, "language_auto").into());
+    ui.set_tr_language_en(tr(&strings, "language_en").into());
+    ui.set_tr_language_fa(tr(&strings, "language_fa").into());
+    ui.set_scale_message(tr(&strings, "scale_current").into());
 
     let weak = ui.as_weak();
     ui.on_save_scale(move |index| {
@@ -91,6 +179,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 window.set_scale_message(format!("مقیاس {}٪ ذخیره شد؛ برای اعمال، راه‌اندازی مجدد را بزنید.", percent).into());
             }
             Err(error) => window.set_scale_message(error.into()),
+        }
+    });
+
+
+    let weak = ui.as_weak();
+    ui.on_save_language(move |index| {
+        let choice = match index { 1 => "en", 2 => "fa", _ => "auto" };
+        if let Some(window) = weak.upgrade() {
+            match write_setting("language", choice) {
+                Ok(()) => window.set_language_message("Language preference saved. Restart the application to apply it.".into()),
+                Err(error) => window.set_language_message(error.into()),
+            }
         }
     });
 
