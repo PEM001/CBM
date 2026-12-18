@@ -22,6 +22,8 @@ jobs:
       - name: Check Rust engine
         working-directory: engine
         run: cargo check
+      - name: Check Electron main-process syntax
+        run: node --check electron/main.cjs
       - name: Build React interface
         run: |
           npm ci
