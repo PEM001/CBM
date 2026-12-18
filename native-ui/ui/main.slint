@@ -95,8 +95,6 @@ export component MainWindow inherits Window {
             }
 
             ScrollView {
-                viewport-width: 1px;
-                viewport-height: 1px;
                 VerticalLayout {
                     padding: 28px;
                     spacing: 18px;
@@ -221,7 +219,7 @@ export component MainWindow inherits Window {
                                 }
                                 ComboBox {
                                     model: ["۷۵٪", "۸۵٪", "۹۰٪", "۱۰۰٪", "۱۱۰٪", "۱۲۵٪", "۱۵۰٪", "۱۷۵٪", "۲۰۰٪"];
-                                    current-index: root.scale-index;
+                                    current-index <=> root.scale-index;
                                 }
                                 Text {
                                     text: root.scale-message;
