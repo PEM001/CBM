@@ -55,5 +55,22 @@
   "quality_desc": "Choose JPEG and GIF quality from 50 to 100. Higher values usually preserve more detail and create larger files. PNG and WebP continue to use their engine defaults.",
   "quality_current": "Selected quality: {quality}",
   "quality_saved": "Compression quality {quality} saved.",
-  "quality_error": "Could not save compression quality."
+  "quality_error": "Could not save compression quality.",
+  "engine_settings": "Compression settings",
+  "output_settings": "Output settings",
+  "format": "Output format",
+  "resize": "Resize mode",
+  "jpeg": "JPEG chroma subsampling",
+  "png": "PNG compression",
+  "webp": "WebP quality",
+  "metadata": "Preserve supported metadata",
+  "progressive": "Progressive JPEG",
+  "icc": "Preserve ICC color profile",
+  "skip_larger": "Skip output larger than source",
+  "prevent_enlargement": "Prevent image enlargement",
+  "keep_aspect": "Keep aspect ratio",
+  "output_mode": "Output location",
+  "output_folder": "Choose output folder",
+  "save_settings": "Save compression settings",
+  "settings_saved": "Compression settings saved."
 }
