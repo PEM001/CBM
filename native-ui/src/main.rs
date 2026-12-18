@@ -17,6 +17,7 @@ const EN_LOCALE: &str = include_str!("../locales/en.json");
 const FA_LOCALE: &str = include_str!("../locales/fa.json");
 
 const SCALE_FACTORS: [f32; 9] = [0.75, 0.85, 0.90, 1.00, 1.10, 1.25, 1.50, 1.75, 2.00];
+const QUALITY_LEVELS: [u8; 9] = [50, 60, 70, 75, 80, 85, 90, 95, 100];
 
 fn app_data_dir() -> PathBuf {
     std::env::var_os("APPDATA")
@@ -96,6 +97,17 @@ fn load_scale_index() -> usize {
 fn save_scale_index(index: usize) -> Result<(), String> {
     let scale = SCALE_FACTORS.get(index).copied().ok_or("مقیاس انتخاب‌شده معتبر نیست.")?;
     write_setting("scale", &format!("{scale:.2}"))
+}
+
+fn load_quality_index() -> usize {
+    let Some(value) = read_setting("quality") else { return 4; };
+    let Ok(quality) = value.parse::<u8>() else { return 4; };
+    QUALITY_LEVELS.iter().position(|candidate| *candidate == quality).unwrap_or(4)
+}
+
+fn save_quality_index(index: usize) -> Result<(), String> {
+    let quality = QUALITY_LEVELS.get(index).copied().ok_or("کیفیت انتخاب‌شده معتبر نیست.")?;
+    write_setting("quality", &quality.to_string())
 }
 
 fn now_unix() -> i64 {
@@ -183,6 +195,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_migration_desc(tr(&strings, "migration_desc").into());
     ui.set_tr_app_settings(tr(&strings, "app_settings").into());
     ui.set_tr_scale_title(tr(&strings, "scale_title").into());
+    ui.set_tr_quality_title(tr(&strings, "quality_title").into());
+    ui.set_tr_quality_desc(tr(&strings, "quality_desc").into());
     ui.set_tr_scale_desc(tr(&strings, "scale_desc").into());
     ui.set_tr_save_scale(tr(&strings, "save_scale").into());
     ui.set_tr_restart(tr(&strings, "restart").into());
@@ -199,7 +213,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_resume_processing(tr(&strings, "resume_processing").into());
     ui.set_tr_stop_processing(tr(&strings, "stop_processing").into());
     ui.set_scale_message(tr(&strings, "scale_current").replace("{percent}", &((SCALE_FACTORS[scale_index] * 100.0).round() as u32).to_string()).into());
+    let quality_index = load_quality_index();
+    ui.set_quality_index(quality_index as i32);
+    ui.set_quality_message(tr(&strings, "quality_current").replace("{quality}", &QUALITY_LEVELS[quality_index].to_string()).into());
     ui.set_status_message(tr(&strings, "status_ready").into());
+
+    let quality_saved_template = tr(&strings, "quality_saved");
+    let quality_error_message = tr(&strings, "quality_error");
+    let weak = ui.as_weak();
+    ui.on_save_quality(move |index| {
+        let Some(window) = weak.upgrade() else { return; };
+        let index = index.clamp(0, (QUALITY_LEVELS.len() - 1) as i32) as usize;
+        match save_quality_index(index) {
+            Ok(()) => window.set_quality_message(quality_saved_template.replace("{quality}", &QUALITY_LEVELS[index].to_string()).into()),
+            Err(_error) => window.set_quality_message(quality_error_message.clone().into()),
+        }
+    });
 
     let scale_saved_template = tr(&strings, "scale_saved");
     let scale_error_message = tr(&strings, "scale_error");
@@ -389,6 +418,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let database = Database::open(&db_path).map_err(|error| format!("{error:#}"))?;
                 let settings = JobSettings {
                     root_folder: root_folder.clone(),
+                    quality: QUALITY_LEVELS[load_quality_index()],
                     ..JobSettings::default()
                 };
                 run_job(&database, job_id, &settings, &command_rx, &event_tx)
