@@ -24,6 +24,8 @@ jobs:
         run: cargo check
       - name: Check Electron main-process syntax
         run: node --check electron/main.cjs
+      - name: Check Electron preload syntax
+        run: node --check electron/preload.cjs
       - name: Build React interface
         run: |
           npm ci
