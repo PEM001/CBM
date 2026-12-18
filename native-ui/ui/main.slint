@@ -50,6 +50,11 @@ export component MainWindow inherits Window {
     in-out property <string> tr_quality_desc: "";
     in-out property <int> format-index: 0;
     in-out property <int> resize-index: 0;
+    in-out property <string> suffix: "_compressed";
+    in-out property <string> resize-width: "1920";
+    in-out property <string> resize-height: "1080";
+    in-out property <string> resize-percentage: "100";
+    in-out property <string> resize-edge: "1920";
     in-out property <int> subsampling-index: 0;
     in-out property <int> png-quality-index: 3;
     in-out property <int> png-optimization-index: 6;
@@ -94,7 +99,7 @@ export component MainWindow inherits Window {
     callback select-folder();
     callback save-scale(int);
     callback save-quality(int);
-    callback save-engine-settings(int, int, int, int, int, int, int, bool, bool, bool, bool, bool, bool);
+    callback save-engine-settings(int, int, int, int, int, int, int, bool, bool, bool, bool, bool, bool, string, string, string, string, string);
     callback select-output-folder();
     callback restart-app();
     callback save-language(int);
@@ -403,7 +408,21 @@ export component MainWindow inherits Window {
                                 Text { text: root.tr_format; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
                                 ComboBox { model: ["Original", "JPEG", "PNG", "WebP", "TIFF"]; current-index <=> root.format-index; }
                                 Text { text: root.tr_resize; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
-                                ComboBox { model: ["Original size", "Percentage (100%)"]; current-index <=> root.resize-index; }
+                                ComboBox { model: ["Original", "Dimensions", "Percentage", "Short edge", "Long edge", "Width", "Height"]; current-index <=> root.resize-index; }
+                                if root.resize-index == 1 : HorizontalLayout {
+                                    Text { text: "Width (px)"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.resize-width; }
+                                    Text { text: "Height (px)"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.resize-height; }
+                                }
+                                if root.resize-index == 2 : HorizontalLayout {
+                                    Text { text: "Scale (%)"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.resize-percentage; }
+                                }
+                                if root.resize-index >= 3 : HorizontalLayout {
+                                    Text { text: "Edge / dimension (px)"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.resize-edge; }
+                                }
                                 Text { text: root.tr_jpeg; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
                                 ComboBox { model: ["Auto", "4:4:4", "4:2:2", "4:2:0", "4:1:1"]; current-index <=> root.subsampling-index; }
                                 Text { text: root.tr_png; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
@@ -433,10 +452,14 @@ export component MainWindow inherits Window {
                                 spacing: 12px;
                                 Text { text: root.tr_output_settings; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
                                 Text { text: root.tr_output_mode; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
-                                ComboBox { model: ["Beside original (_compressed)", "Separate output folder"]; current-index <=> root.output-mode-index; }
+                                ComboBox { model: ["Beside original", "Separate output folder"]; current-index <=> root.output-mode-index; }
+                                if root.output-mode-index == 0 : HorizontalLayout {
+                                    Text { text: "Output filename suffix"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.suffix; }
+                                }
                                 Button { text: root.tr_output_folder; enabled: root.output-mode-index == 1; clicked => { root.select-output-folder(); } }
                                 Text { text: root.output-folder; color: #667085; font-size: 12px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
-                                Button { text: root.tr_save_settings; primary: true; clicked => { root.save-engine-settings(root.format-index, root.resize-index, root.subsampling-index, root.png-quality-index, root.png-optimization-index, root.webp-quality-index, root.output-mode-index, root.keep-metadata, root.jpeg-progressive, root.jpeg-preserve-icc, root.skip-if-larger, root.prevent-enlargement, root.keep-aspect); } }
+                                Button { text: root.tr_save_settings; primary: true; clicked => { root.save-engine-settings(root.format-index, root.resize-index, root.subsampling-index, root.png-quality-index, root.png-optimization-index, root.webp-quality-index, root.output-mode-index, root.keep-metadata, root.jpeg-progressive, root.jpeg-preserve-icc, root.skip-if-larger, root.prevent-enlargement, root.keep-aspect, root.suffix, root.resize-width, root.resize-height, root.resize-percentage, root.resize-edge); } }
                                 Text { text: root.settings-message; color: #16834a; font-size: 12px; horizontal-alignment: root.is-rtl ? right : left; }
                             }
                         }
