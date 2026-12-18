@@ -1,11 +1,13 @@
 use caesium_bulk_engine::database::Database;
-use caesium_bulk_engine::models::JobStatus;
+use caesium_bulk_engine::engine::run_job;
+use caesium_bulk_engine::models::{EngineCommand, EngineEvent, JobSettings, JobStatus};
 use caesium_bulk_engine::scanner::Scanner;
 use slint::ComponentHandle;
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -192,6 +194,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_language_auto(tr(&strings, "language_auto").into());
     ui.set_tr_language_en(tr(&strings, "language_en").into());
     ui.set_tr_language_fa(tr(&strings, "language_fa").into());
+    ui.set_tr_start_processing(tr(&strings, "start_processing").into());
+    ui.set_tr_pause_processing(tr(&strings, "pause_processing").into());
+    ui.set_tr_resume_processing(tr(&strings, "resume_processing").into());
+    ui.set_tr_stop_processing(tr(&strings, "stop_processing").into());
     ui.set_scale_message(tr(&strings, "scale_current").replace("{percent}", &((SCALE_FACTORS[scale_index] * 100.0).round() as u32).to_string()).into());
     ui.set_status_message(tr(&strings, "status_ready").into());
 
@@ -224,7 +230,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
 
+    let current_job: Arc<Mutex<Option<(PathBuf, i64)>>> = Arc::new(Mutex::new(None));
+    let command_sender: Arc<Mutex<Option<mpsc::Sender<EngineCommand>>>> = Arc::new(Mutex::new(None));
     let messages_for_scan = strings.clone();
+    let job_for_scan = current_job.clone();
     let weak = ui.as_weak();
     ui.on_select_folder(move || {
         let Some(window) = weak.upgrade() else { return; };
@@ -241,6 +250,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let display_path = folder.display().to_string();
                     match scan_folder(&folder) {
                         Ok((count, inaccessible, job_id)) => {
+                            if let Ok(mut active) = job_for_scan.lock() { *active = Some((folder.clone(), job_id)); }
                             let weak_for_update = weak.clone();
                             let summary = tr(&messages, "summary_scan_done")
                                 .replace("{count}", &count.to_string())
@@ -250,6 +260,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 if let Some(window) = weak_for_update.upgrade() {
                                     window.set_selected_folder(display_path.clone().into());
                                     window.set_scan_summary(summary.into());
+                                    window.set_job_ready(true);
+                                    window.set_processing_running(false);
+                                    window.set_processing_paused(false);
                                 }
                             });
                             tr(&messages, "status_scan_done").replace("{count}", &count.to_string())
