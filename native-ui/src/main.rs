@@ -1,6 +1,6 @@
 use caesium_bulk_engine::database::Database;
 use caesium_bulk_engine::engine::run_job;
-use caesium_bulk_engine::models::{EngineCommand, EngineEvent, JobSettings, JobStatus};
+use caesium_bulk_engine::models::{DuplicatePolicy, EngineCommand, EngineEvent, JobSettings, JobStatus, OutputFormat, OutputMode, ResizeMode, ResizeSettings, JpegChromaSubsampling};
 use caesium_bulk_engine::scanner::Scanner;
 use slint::ComponentHandle;
 use serde_json::Value;
@@ -110,6 +110,19 @@ fn save_quality_index(index: usize) -> Result<(), String> {
     write_setting("quality", &quality.to_string())
 }
 
+fn load_index(key: &str, default: usize, max: usize) -> usize {
+    read_setting(key).and_then(|value| value.parse::<usize>().ok())
+        .filter(|value| *value <= max).unwrap_or(default)
+}
+
+fn load_bool(key: &str, default: bool) -> bool {
+    read_setting(key).map(|value| value == "true").unwrap_or(default)
+}
+
+fn save_engine_setting(key: &str, value: &str) -> Result<(), String> {
+    write_setting(key, value)
+}
+
 fn now_unix() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|value| value.as_secs() as i64).unwrap_or(0)
 }
@@ -197,6 +210,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_scale_title(tr(&strings, "scale_title").into());
     ui.set_tr_quality_title(tr(&strings, "quality_title").into());
     ui.set_tr_quality_desc(tr(&strings, "quality_desc").into());
+    ui.set_tr_engine_settings(tr(&strings, "engine_settings").into());
+    ui.set_tr_output_settings(tr(&strings, "output_settings").into());
+    ui.set_tr_format(tr(&strings, "format").into());
+    ui.set_tr_resize(tr(&strings, "resize").into());
+    ui.set_tr_jpeg(tr(&strings, "jpeg").into());
+    ui.set_tr_png(tr(&strings, "png").into());
+    ui.set_tr_webp(tr(&strings, "webp").into());
+    ui.set_tr_metadata(tr(&strings, "metadata").into());
+    ui.set_tr_progressive(tr(&strings, "progressive").into());
+    ui.set_tr_icc(tr(&strings, "icc").into());
+    ui.set_tr_skip_larger(tr(&strings, "skip_larger").into());
+    ui.set_tr_prevent_enlargement(tr(&strings, "prevent_enlargement").into());
+    ui.set_tr_keep_aspect(tr(&strings, "keep_aspect").into());
+    ui.set_tr_output_mode(tr(&strings, "output_mode").into());
+    ui.set_tr_output_folder(tr(&strings, "output_folder").into());
+    ui.set_tr_save_settings(tr(&strings, "save_settings").into());
+
     ui.set_tr_scale_desc(tr(&strings, "scale_desc").into());
     ui.set_tr_save_scale(tr(&strings, "save_scale").into());
     ui.set_tr_restart(tr(&strings, "restart").into());
@@ -217,6 +247,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_quality_index(quality_index as i32);
     ui.set_quality_message(tr(&strings, "quality_current").replace("{quality}", &QUALITY_LEVELS[quality_index].to_string()).into());
     ui.set_status_message(tr(&strings, "status_ready").into());
+    ui.set_format_index(load_index("format", 0, 4) as i32);
+    ui.set_resize_index(load_index("resize", 0, 1) as i32);
+    ui.set_subsampling_index(load_index("subsampling", 0, 4) as i32);
+    ui.set_png_quality_index(load_index("png_quality", 3, 10) as i32);
+    ui.set_png_optimization_index(load_index("png_optimization", 6, 6) as i32);
+    ui.set_webp_quality_index(load_index("webp_quality", 6, 10) as i32);
+    ui.set_output_mode_index(load_index("output_mode", 0, 1) as i32);
+    ui.set_keep_metadata(load_bool("keep_metadata", false));
+    ui.set_jpeg_progressive(load_bool("jpeg_progressive", true));
+    ui.set_jpeg_preserve_icc(load_bool("jpeg_preserve_icc", false));
+    ui.set_skip_if_larger(load_bool("skip_if_larger", true));
+    ui.set_prevent_enlargement(load_bool("prevent_enlargement", true));
+    ui.set_keep_aspect(load_bool("keep_aspect", false));
+    ui.set_output_folder(read_setting("output_folder").unwrap_or_default().into());
+
 
     let quality_saved_template = tr(&strings, "quality_saved");
     let quality_error_message = tr(&strings, "quality_error");
@@ -257,6 +302,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Err(error) => window.set_language_message(error.into()),
             }
         }
+    });
+
+    let settings_weak = ui.as_weak();
+    let settings_messages = strings.clone();
+    ui.on_save_engine_settings(move |format, resize, subsampling, png_quality, png_optimization, webp_quality, output_mode, metadata, progressive, icc, skip_larger, prevent_enlargement, keep_aspect| {
+        let values = [
+            ("format", format.to_string()), ("resize", resize.to_string()),
+            ("subsampling", subsampling.to_string()), ("png_quality", (png_quality * 10).to_string()),
+            ("png_optimization", png_optimization.to_string()), ("webp_quality", (webp_quality * 10).to_string()),
+            ("output_mode", output_mode.to_string()), ("keep_metadata", metadata.to_string()),
+            ("jpeg_progressive", progressive.to_string()), ("jpeg_preserve_icc", icc.to_string()),
+            ("skip_if_larger", skip_larger.to_string()), ("prevent_enlargement", prevent_enlargement.to_string()),
+            ("keep_aspect", keep_aspect.to_string()),
+        ];
+        let result = values.iter().try_for_each(|(key, value)| save_engine_setting(key, value));
+        if let Some(window) = settings_weak.upgrade() {
+            window.set_settings_message(match result {
+                Ok(()) => tr(&settings_messages, "settings_saved").into(),
+                Err(error) => error.into(),
+            });
+        }
+    });
+
+    let output_weak = ui.as_weak();
+    let output_messages = strings.clone();
+    ui.on_select_output_folder(move || {
+        let weak = output_weak.clone();
+        let title = tr(&output_messages, "output_folder");
+        thread::spawn(move || {
+            if let Some(folder) = rfd::FileDialog::new().set_title(&title).pick_folder() {
+                let display = folder.display().to_string();
+                let _ = write_setting("output_folder", &display);
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(window) = weak.upgrade() { window.set_output_folder(display.into()); }
+                });
+            }
+        });
     });
 
     let current_job: Arc<Mutex<Option<(PathBuf, i64)>>> = Arc::new(Mutex::new(None));
@@ -416,9 +498,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         thread::spawn(move || {
             let result = (|| -> Result<(), String> {
                 let database = Database::open(&db_path).map_err(|error| format!("{error:#}"))?;
+                                let format_index = load_index("format", 0, 4);
+                let output_mode_index = load_index("output_mode", 0, 1);
+                let subsampling = match load_index("subsampling", 0, 4) {
+                    1 => JpegChromaSubsampling::Cs444, 2 => JpegChromaSubsampling::Cs422,
+                    3 => JpegChromaSubsampling::Cs420, 4 => JpegChromaSubsampling::Cs411,
+                    _ => JpegChromaSubsampling::Auto,
+                };
+                let output_format = match format_index {
+                    1 => OutputFormat::Jpeg, 2 => OutputFormat::Png,
+                    3 => OutputFormat::WebP, 4 => OutputFormat::Tiff,
+                    _ => OutputFormat::Original,
+                };
+                let output_folder = read_setting("output_folder").map(PathBuf::from);
+                let output_mode = if output_mode_index == 1 { OutputMode::SeparateFolder } else { OutputMode::BesideOriginal };
+                let resize_mode = if load_index("resize", 0, 1) == 1 {
+                    ResizeMode::Percentage { percentage: 100.0, prevent_enlargement: load_bool("prevent_enlargement", true) }
+                } else { ResizeMode::Original };
                 let settings = JobSettings {
                     root_folder: root_folder.clone(),
+                    output_folder,
+                    output_mode,
+                    output_format,
                     quality: QUALITY_LEVELS[load_quality_index()],
+                    jpeg_chroma_subsampling: subsampling,
+                    png_quality: load_index("png_quality", 3, 10) as u8 * 10,
+                    png_optimization_level: load_index("png_optimization", 6, 6) as u8,
+                    webp_quality: load_index("webp_quality", 6, 10) as u8 * 10,
+                    keep_metadata: load_bool("keep_metadata", false),
+                    jpeg_progressive: load_bool("jpeg_progressive", true),
+                    jpeg_preserve_icc: load_bool("jpeg_preserve_icc", false),
+                    skip_if_larger: load_bool("skip_if_larger", true),
+                    resize: ResizeSettings { mode: resize_mode },
+                    duplicate_policy: DuplicatePolicy::SkipDuplicate,
                     ..JobSettings::default()
                 };
                 run_job(&database, job_id, &settings, &command_rx, &event_tx)
