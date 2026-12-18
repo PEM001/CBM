@@ -1,0 +1,25 @@
+name: Build validation
+
+on:
+  push:
+    branches: ["feature/safe-bulk-engine-v1"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Check Rust engine
+        working-directory: engine
+        run: cargo check
+      - name: Build React interface
+        run: |
+          npm ci
+          npm run build
