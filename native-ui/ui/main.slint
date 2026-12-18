@@ -1,0 +1,281 @@
+import { Button, ComboBox, ScrollView } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "Caesium Bulk Manager";
+    width: 1180px;
+    height: 780px;
+    min-width: 900px;
+    min-height: 640px;
+    background: #f5f6f8;
+
+    in-out property <int> page: 0;
+    in-out property <int> scale-index: 3;
+    in-out property <string> status-message: "موتور پردازش برای اتصال آماده است.";
+    in-out property <string> scale-message: "مقیاس فعلی: ۱۰۰٪";
+    callback save-scale(int);
+    callback restart-app();
+
+    VerticalLayout {
+        spacing: 0px;
+
+        Rectangle {
+            height: 68px;
+            background: #ffffff;
+            border-color: #e4e7ec;
+            border-width: 0px;
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                alignment: center;
+                spacing: 16px;
+                Text {
+                    text: "Caesium";
+                    color: #2563eb;
+                    font-size: 22px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "مدیریت فشرده‌سازی تصاویر";
+                    color: #20242b;
+                    font-size: 18px;
+                    horizontal-stretch: 1;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: "نسخه بومی Rust";
+                    color: #667085;
+                    font-size: 12px;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 0px;
+
+            Rectangle {
+                width: 220px;
+                background: #ffffff;
+                border-color: #e4e7ec;
+                border-width: 0px;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 8px;
+                    Text {
+                        text: "فضای کاری";
+                        color: #667085;
+                        font-size: 12px;
+                        horizontal-alignment: right;
+                    }
+                    Button {
+                        text: "داشبورد";
+                        primary: root.page == 0;
+                        clicked => { root.page = 0; }
+                    }
+                    Button {
+                        text: "تنظیمات";
+                        primary: root.page == 1;
+                        clicked => { root.page = 1; }
+                    }
+                    Rectangle { vertical-stretch: 1; background: transparent; }
+                    Text {
+                        text: "پردازش ایمن";
+                        color: #16834a;
+                        font-size: 13px;
+                        horizontal-alignment: right;
+                    }
+                    Text {
+                        text: "فایل اصلی بدون اجازه تغییر نمی‌کند.";
+                        color: #667085;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+
+            ScrollView {
+                viewport-width: 1px;
+                viewport-height: 1px;
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 18px;
+
+                    if root.page == 0 : VerticalLayout {
+                        spacing: 18px;
+                        Text {
+                            text: "داشبورد";
+                            color: #20242b;
+                            font-size: 26px;
+                            font-weight: 700;
+                            horizontal-alignment: right;
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text {
+                                    text: "پوشه تصاویر";
+                                    color: #20242b;
+                                    font-size: 18px;
+                                    font-weight: 600;
+                                    horizontal-alignment: right;
+                                }
+                                Text {
+                                    text: "در مرحله بعد، انتخاب پوشه و اتصال مستقیم به صف SQLite در این رابط فعال می‌شود.";
+                                    color: #667085;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: right;
+                                }
+                                Button { text: "انتخاب پوشه"; enabled: false; }
+                            }
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text {
+                                    text: "وضعیت پردازش";
+                                    color: #20242b;
+                                    font-size: 18px;
+                                    font-weight: 600;
+                                    horizontal-alignment: right;
+                                }
+                                Text {
+                                    text: root.status-message;
+                                    color: #667085;
+                                    font-size: 13px;
+                                    horizontal-alignment: right;
+                                }
+                                Text {
+                                    text: "۰ از ۰ تصویر";
+                                    color: #2563eb;
+                                    font-size: 15px;
+                                    horizontal-alignment: right;
+                                }
+                            }
+                        }
+                        Rectangle {
+                            background: #eff6ff;
+                            border-radius: 10px;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 6px;
+                                Text {
+                                    text: "مهاجرت رابط در حال انجام است";
+                                    color: #1d4ed8;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    horizontal-alignment: right;
+                                }
+                                Text {
+                                    text: "موتور Caesium و داده‌های SQLite حفظ می‌شوند. تا تکمیل قابلیت‌ها، رابط قبلی حذف نخواهد شد.";
+                                    color: #334155;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: right;
+                                }
+                            }
+                        }
+                    }
+
+                    if root.page == 1 : VerticalLayout {
+                        spacing: 18px;
+                        Text {
+                            text: "تنظیمات برنامه";
+                            color: #20242b;
+                            font-size: 26px;
+                            font-weight: 700;
+                            horizontal-alignment: right;
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 14px;
+                                Text {
+                                    text: "مقیاس رابط کاربری";
+                                    color: #20242b;
+                                    font-size: 18px;
+                                    font-weight: 600;
+                                    horizontal-alignment: right;
+                                }
+                                Text {
+                                    text: "اندازه تمام اجزای برنامه را تغییر می‌دهد. مقدار پیش‌فرض ۱۰۰٪ است.";
+                                    color: #667085;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: right;
+                                }
+                                ComboBox {
+                                    model: ["۷۵٪", "۸۵٪", "۹۰٪", "۱۰۰٪", "۱۱۰٪", "۱۲۵٪", "۱۵۰٪", "۱۷۵٪", "۲۰۰٪"];
+                                    current-index: root.scale-index;
+                                }
+                                Text {
+                                    text: root.scale-message;
+                                    color: #667085;
+                                    font-size: 12px;
+                                    horizontal-alignment: right;
+                                }
+                                HorizontalLayout {
+                                    alignment: end;
+                                    Button {
+                                        text: "ذخیره مقیاس";
+                                        primary: true;
+                                        clicked => { root.save-scale(root.scale-index); }
+                                    }
+                                    Button {
+                                        text: "راه‌اندازی مجدد";
+                                        clicked => { root.restart-app(); }
+                                    }
+                                }
+                                Text {
+                                    text: "برای اعمال مقیاس جدید، برنامه باید دوباره راه‌اندازی شود.";
+                                    color: #8a5a00;
+                                    font-size: 12px;
+                                    horizontal-alignment: right;
+                                }
+                            }
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 8px;
+                                Text {
+                                    text: "ظاهر برنامه";
+                                    color: #20242b;
+                                    font-size: 18px;
+                                    font-weight: 600;
+                                    horizontal-alignment: right;
+                                }
+                                Text {
+                                    text: "Fluent Design 2 فعال است. سبک ویجت‌ها در زمان ساخت برنامه روی Fluent قفل شده است.";
+                                    color: #667085;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: right;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
