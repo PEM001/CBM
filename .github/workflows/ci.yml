@@ -16,6 +16,12 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - name: Check Rust formatting
+        working-directory: engine
+        run: cargo fmt -- --check
+      - name: Run Rust tests
+        working-directory: engine
+        run: cargo test
       - name: Check Rust engine
         working-directory: engine
         run: cargo check
