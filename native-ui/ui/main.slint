@@ -39,6 +39,7 @@ export component MainWindow inherits Window {
     in-out property <string> tr_language_fa: "";
     in-out property <bool> is-rtl: false;
     in-out property <int> language-index: 0;
+    in-out property <[string]> language-options: [];
     in-out property <string> language-message: "";
     in-out property <int> scale-index: 3;
     in-out property <string> status-message: "موتور پردازش برای اتصال آماده است.";
@@ -296,7 +297,7 @@ export component MainWindow inherits Window {
                                 spacing: 12px;
                                 Text { text: root.tr_language_title; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
                                 Text { text: root.tr_language_desc; color: #667085; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
-                                ComboBox { model: [root.tr_language_auto, root.tr_language_en, root.tr_language_fa]; current-index <=> root.language-index; }
+                                ComboBox { model: root.language-options; current-index <=> root.language-index; }
                                 Text { text: root.language-message; color: #667085; font-size: 12px; horizontal-alignment: root.is-rtl ? right : left; }
                                 HorizontalLayout {
                                     alignment: end;
