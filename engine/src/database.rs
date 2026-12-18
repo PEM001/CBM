@@ -171,6 +171,31 @@ impl Database {
         Ok(result)
     }
 
+    pub fn get_recent_jobs(&self, limit: u32) -> Result<Vec<JobRecord>> {
+        let mut statement = self.connection.prepare(
+            "SELECT id, root_folder, status, total_images, processed_images,
+                    completed_images, skipped_images, failed_images, created_at, updated_at
+             FROM jobs ORDER BY id DESC LIMIT ?1"
+        )?;
+        let rows = statement.query_map(params![limit], |row| {
+            Ok(JobRecord {
+                id: row.get(0)?,
+                root_folder: PathBuf::from(row.get::<_, String>(1)?),
+                status: parse_job_status(&row.get::<_, String>(2)?),
+                total_images: row.get(3)?,
+                processed_images: row.get(4)?,
+                completed_images: row.get(5)?,
+                skipped_images: row.get(6)?,
+                failed_images: row.get(7)?,
+                created_at: row.get(8)?,
+                updated_at: row.get(9)?,
+            })
+        })?;
+        let mut jobs = Vec::new();
+        for row in rows { jobs.push(row?); }
+        Ok(jobs)
+    }
+
     pub fn add_image(
         &self,
         job_id: i64,
