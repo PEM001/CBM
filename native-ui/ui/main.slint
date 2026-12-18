@@ -12,6 +12,11 @@ export component MainWindow inherits Window {
     in-out property <string> tr_workspace: "";
     in-out property <string> tr_dashboard: "";
     in-out property <string> tr_settings: "";
+    in-out property <string> tr_history: "";
+    in-out property <string> tr_problems: "";
+    in-out property <string> tr_refresh: "";
+    in-out property <string> history-text: "";
+    in-out property <string> problems-text: "";
     in-out property <string> tr_safe_processing: "";
     in-out property <string> tr_safe_message: "";
     in-out property <string> tr_dashboard_title: "";
@@ -107,6 +112,7 @@ export component MainWindow inherits Window {
     callback pause-processing();
     callback resume-processing();
     callback stop-processing();
+    callback refresh-data();
 
     VerticalLayout {
         spacing: 0px;
@@ -170,6 +176,8 @@ export component MainWindow inherits Window {
                         primary: root.page == 1;
                         clicked => { root.page = 1; }
                     }
+                    Button { text: root.tr_history; primary: root.page == 2; clicked => { root.page = 2; root.refresh-data(); } }
+                    Button { text: root.tr_problems; primary: root.page == 3; clicked => { root.page = 3; root.refresh-data(); } }
                     Rectangle { vertical-stretch: 1; background: transparent; }
                     Text {
                         text: root.tr_safe_processing;
@@ -314,6 +322,30 @@ export component MainWindow inherits Window {
                                     wrap: word-wrap;
                                     horizontal-alignment: root.is-rtl ? right : left;
                                 }
+                            }
+                        }
+                    }
+
+                    if root.page == 2 : VerticalLayout {
+                        spacing: 14px;
+                        Text { text: root.tr_history; color: #20242b; font-size: 26px; font-weight: 700; horizontal-alignment: root.is-rtl ? right : left; }
+                        Rectangle {
+                            background: #ffffff; border-radius: 12px; border-color: #e4e7ec; border-width: 1px;
+                            VerticalLayout { padding: 20px; spacing: 12px;
+                                HorizontalLayout { alignment: end; Button { text: root.tr_refresh; clicked => { root.refresh-data(); } } }
+                                Text { text: root.history-text; color: #344054; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                            }
+                        }
+                    }
+
+                    if root.page == 3 : VerticalLayout {
+                        spacing: 14px;
+                        Text { text: root.tr_problems; color: #20242b; font-size: 26px; font-weight: 700; horizontal-alignment: root.is-rtl ? right : left; }
+                        Rectangle {
+                            background: #ffffff; border-radius: 12px; border-color: #e4e7ec; border-width: 1px;
+                            VerticalLayout { padding: 20px; spacing: 12px;
+                                HorizontalLayout { alignment: end; Button { text: root.tr_refresh; clicked => { root.refresh-data(); } } }
+                                Text { text: root.problems-text; color: #344054; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
                             }
                         }
                     }
