@@ -44,6 +44,10 @@ export component MainWindow inherits Window {
     in-out property <int> scale-index: 3;
     in-out property <string> status-message: "";
     in-out property <string> scale-message: "";
+    in-out property <int> quality-index: 4;
+    in-out property <string> quality-message: "";
+    in-out property <string> tr_quality_title: "";
+    in-out property <string> tr_quality_desc: "";
     in-out property <string> selected-folder: root.tr_folder_empty;
     in-out property <string> scan-summary: root.tr_queue_empty;
     in-out property <bool> scan-enabled: true;
@@ -57,6 +61,7 @@ export component MainWindow inherits Window {
     in-out property <string> tr_stop_processing: "";
     callback select-folder();
     callback save-scale(int);
+    callback save-quality(int);
     callback restart-app();
     callback save-language(int);
     callback start-processing();
@@ -333,6 +338,22 @@ export component MainWindow inherits Window {
                                     font-size: 12px;
                                     horizontal-alignment: root.is-rtl ? right : left;
                                 }
+                            }
+                        }
+
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text { text: root.tr_quality_title; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.tr_quality_desc; color: #667085; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["50", "60", "70", "75", "80", "85", "90", "95", "100"]; current-index <=> root.quality-index; }
+                                Text { text: root.quality-message; color: #667085; font-size: 12px; horizontal-alignment: root.is-rtl ? right : left; }
+                                HorizontalLayout { alignment: end; Button { text: root.tr_save_scale; primary: true; clicked => { root.save-quality(root.quality-index); } } }
                             }
                         }
 
