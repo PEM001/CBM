@@ -5,6 +5,8 @@ This is the first native desktop UI migration slice.
 - Rust + Slint desktop window; no Electron, Chromium, browser, or network dependency in this crate.
 - Fluent widget style is explicitly selected at build and runtime.
 - Persian UI shell with dashboard and application settings.
+- Native Windows folder picker and recursive scan running off the UI thread.
+- Direct integration with the existing Rust engine crate and its SQLite database; the database is stored under the current user's AppData folder.
 - Whole-application scale setting: 75%, 85%, 90%, 100% (default), 110%, 125%, 150%, 175%, 200%.
 - Scale is persisted under the current user's application-data directory and applied through `SLINT_SCALE_FACTOR` on restart.
 
