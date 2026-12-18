@@ -119,6 +119,11 @@ fn load_bool(key: &str, default: bool) -> bool {
     read_setting(key).map(|value| value == "true").unwrap_or(default)
 }
 
+fn load_u32(key: &str, default: u32) -> u32 {
+    read_setting(key).and_then(|value| value.parse::<u32>().ok())
+        .filter(|value| *value > 0).unwrap_or(default)
+}
+
 fn save_engine_setting(key: &str, value: &str) -> Result<(), String> {
     write_setting(key, value)
 }
@@ -261,6 +266,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_prevent_enlargement(load_bool("prevent_enlargement", true));
     ui.set_keep_aspect(load_bool("keep_aspect", false));
     ui.set_output_folder(read_setting("output_folder").unwrap_or_default().into());
+    ui.set_suffix(read_setting("suffix").unwrap_or_else(|| "_compressed".into()).into());
+    ui.set_resize_width(load_u32("resize_width", 1920).to_string().into());
+    ui.set_resize_height(load_u32("resize_height", 1080).to_string().into());
+    ui.set_resize_percentage(read_setting("resize_percentage").unwrap_or_else(|| "100".into()).into());
+    ui.set_resize_edge(load_u32("resize_edge", 1920).to_string().into());
 
 
     let quality_saved_template = tr(&strings, "quality_saved");
@@ -306,7 +316,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let settings_weak = ui.as_weak();
     let settings_messages = strings.clone();
-    ui.on_save_engine_settings(move |format, resize, subsampling, png_quality, png_optimization, webp_quality, output_mode, metadata, progressive, icc, skip_larger, prevent_enlargement, keep_aspect| {
+    ui.on_save_engine_settings(move |format, resize, subsampling, png_quality, png_optimization, webp_quality, output_mode, metadata, progressive, icc, skip_larger, prevent_enlargement, keep_aspect, suffix, width, height, percentage, edge| {
         let values = [
             ("format", format.to_string()), ("resize", resize.to_string()),
             ("subsampling", subsampling.to_string()), ("png_quality", (png_quality * 10).to_string()),
@@ -315,6 +325,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ("jpeg_progressive", progressive.to_string()), ("jpeg_preserve_icc", icc.to_string()),
             ("skip_if_larger", skip_larger.to_string()), ("prevent_enlargement", prevent_enlargement.to_string()),
             ("keep_aspect", keep_aspect.to_string()),
+            ("suffix", suffix.to_string()),
+            ("resize_width", width.to_string()),
+            ("resize_height", height.to_string()),
+            ("resize_percentage", percentage.to_string()),
+            ("resize_edge", edge.to_string()),
         ];
         let result = values.iter().try_for_each(|(key, value)| save_engine_setting(key, value));
         if let Some(window) = settings_weak.upgrade() {
@@ -512,13 +527,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 };
                 let output_folder = read_setting("output_folder").map(PathBuf::from);
                 let output_mode = if output_mode_index == 1 { OutputMode::SeparateFolder } else { OutputMode::BesideOriginal };
-                let resize_mode = if load_index("resize", 0, 1) == 1 {
-                    ResizeMode::Percentage { percentage: 100.0, prevent_enlargement: load_bool("prevent_enlargement", true) }
-                } else { ResizeMode::Original };
+                let prevent_enlargement = load_bool("prevent_enlargement", true);
+                let keep_aspect = load_bool("keep_aspect", false);
+                let resize_mode = match load_index("resize", 0, 6) {
+                    1 => ResizeMode::Dimensions { width: load_u32("resize_width", 1920), height: load_u32("resize_height", 1080), keep_aspect_ratio: keep_aspect, prevent_enlargement },
+                    2 => ResizeMode::Percentage { percentage: read_setting("resize_percentage").and_then(|value| value.parse::<f32>().ok()).filter(|value| value.is_finite() && *value > 0.0).unwrap_or(100.0), prevent_enlargement },
+                    3 => ResizeMode::ShortEdge { pixels: load_u32("resize_edge", 1920), prevent_enlargement },
+                    4 => ResizeMode::LongEdge { pixels: load_u32("resize_edge", 1920), prevent_enlargement },
+                    5 => ResizeMode::Width { pixels: load_u32("resize_edge", 1920), prevent_enlargement },
+                    6 => ResizeMode::Height { pixels: load_u32("resize_edge", 1920), prevent_enlargement },
+                    _ => ResizeMode::Original,
+                };
                 let settings = JobSettings {
                     root_folder: root_folder.clone(),
                     output_folder,
                     output_mode,
+                    suffix: read_setting("suffix").unwrap_or_else(|| "_compressed".into()),
                     output_format,
                     quality: QUALITY_LEVELS[load_quality_index()],
                     jpeg_chroma_subsampling: subsampling,
