@@ -36,5 +36,7 @@
   "status_cancelled": "انتخاب پوشه لغو شد.",
   "status_scan_done": "اسکن کامل شد: {count} تصویر پیدا شد.",
   "status_scan_error": "اسکن ناموفق بود: {error}",
-  "summary_scan_done": "{count} تصویر به صف اضافه شد؛ {inaccessible} مسیر غیرقابل‌دسترسی؛ شناسه کار: {job_id}"
+  "summary_scan_done": "{count} تصویر به صف اضافه شد؛ {inaccessible} مسیر غیرقابل‌دسترسی؛ شناسه کار: {job_id}",
+  "scale_current": "مقیاس فعلی: {percent}٪",
+  "scale_error": "ذخیره تنظیمات مقیاس ناموفق بود."
 }
