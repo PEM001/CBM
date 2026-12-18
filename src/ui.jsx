@@ -122,9 +122,9 @@ export default function App() {
         keepAspect: settings.keepAspect,
         duplicatePolicy: settings.duplicatePolicy
       };
-      await window.caesiumApp?.processJob?.(result.jobId, payload);
+      const processResult = await window.caesiumApp?.processJob?.(result.jobId, payload);
       setProcessing(false);
-      setNotice('فشرده‌سازی این دسته به پایان رسید. فایل‌های اصلی بدون جایگزینی باقی مانده‌اند.');
+      setNotice(processResult?.outcome === 'stopped' ? 'پردازش پس از پایان امن تصویر جاری متوقف شد؛ موارد باقی‌مانده در صف پایگاه داده حفظ شده‌اند.' : 'فشرده‌سازی این دسته به پایان رسید. فایل‌های اصلی بدون جایگزینی باقی مانده‌اند.');
       const status = await window.caesiumApp?.getEngineStatus?.();
       if (status) setEngineStatus(status);
     } catch (error) {
