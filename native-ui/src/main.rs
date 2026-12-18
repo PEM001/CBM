@@ -280,6 +280,143 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
     });
 
+
+    let start_messages = strings.clone();
+    let start_job_state = current_job.clone();
+    let start_sender_state = command_sender.clone();
+    let start_weak = ui.as_weak();
+    ui.on_start_processing(move || {
+        let active = start_job_state.lock().ok().and_then(|value| value.clone());
+        let Some((root_folder, job_id)) = active else {
+            if let Some(window) = start_weak.upgrade() {
+                window.set_status_message(tr(&start_messages, "processing_not_ready").into());
+            }
+            return;
+        };
+        let (command_tx, command_rx) = mpsc::channel::<EngineCommand>();
+        let (event_tx, event_rx) = mpsc::channel::<EngineEvent>();
+        if let Ok(mut sender) = start_sender_state.lock() { *sender = Some(command_tx); }
+        if let Some(window) = start_weak.upgrade() {
+            window.set_processing_running(true);
+            window.set_processing_paused(false);
+            window.set_job_ready(false);
+            window.set_status_message(tr(&start_messages, "processing_started").into());
+        }
+
+        let event_weak = start_weak.clone();
+        let event_messages = start_messages.clone();
+        thread::spawn(move || {
+            while let Ok(event) = event_rx.recv() {
+                let weak = event_weak.clone();
+                let messages = event_messages.clone();
+                match event {
+                    EngineEvent::StatsUpdated(stats) => {
+                        let status = tr(&messages, "processing_stats")
+                            .replace("{processed}", &stats.processed.to_string())
+                            .replace("{total}", &stats.total.to_string())
+                            .replace("{completed}", &stats.completed.to_string())
+                            .replace("{skipped}", &stats.skipped.to_string())
+                            .replace("{failed}", &stats.failed.to_string());
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(window) = weak.upgrade() { window.set_status_message(status.into()); }
+                        });
+                    }
+                    EngineEvent::ImageStarted { file_name, .. } => {
+                        let status = tr(&messages, "image_started").replace("{name}", &file_name);
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(window) = weak.upgrade() { window.set_status_message(status.into()); }
+                        });
+                    }
+                    EngineEvent::Paused => {
+                        let status = tr(&messages, "processing_paused");
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(window) = weak.upgrade() {
+                                window.set_processing_running(false);
+                                window.set_processing_paused(true);
+                                window.set_status_message(status.into());
+                            }
+                        });
+                    }
+                    EngineEvent::Stopped => {
+                        let status = tr(&messages, "processing_stopped");
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(window) = weak.upgrade() {
+                                window.set_processing_running(false);
+                                window.set_processing_paused(false);
+                                window.set_job_ready(true);
+                                window.set_status_message(status.into());
+                            }
+                        });
+                    }
+                    EngineEvent::Completed => {
+                        let status = tr(&messages, "processing_completed");
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(window) = weak.upgrade() {
+                                window.set_processing_running(false);
+                                window.set_processing_paused(false);
+                                window.set_job_ready(false);
+                                window.set_status_message(status.into());
+                            }
+                        });
+                    }
+                    _ => {}
+                }
+            }
+        });
+
+        let db_path = database_path();
+        let worker_weak = start_weak.clone();
+        let worker_messages = start_messages.clone();
+        thread::spawn(move || {
+            let result = (|| -> Result<(), String> {
+                let database = Database::open(&db_path).map_err(|error| format!("{error:#}"))?;
+                let settings = JobSettings {
+                    root_folder: root_folder.clone(),
+                    ..JobSettings::default()
+                };
+                run_job(&database, job_id, &settings, &command_rx, &event_tx)
+                    .map_err(|error| format!("{error:#}"))
+            })();
+            if let Err(error) = result {
+                let status = tr(&worker_messages, "processing_error").replace("{error}", &error);
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(window) = worker_weak.upgrade() {
+                        window.set_processing_running(false);
+                        window.set_processing_paused(false);
+                        window.set_job_ready(true);
+                        window.set_status_message(status.into());
+                    }
+                });
+            }
+        });
+    });
+
+    let pause_sender = command_sender.clone();
+    ui.on_pause_processing(move || {
+        if let Ok(sender) = pause_sender.lock() {
+            if let Some(sender) = sender.as_ref() { let _ = sender.send(EngineCommand::Pause); }
+        }
+    });
+
+    let resume_sender = command_sender.clone();
+    let resume_weak = ui.as_weak();
+    ui.on_resume_processing(move || {
+        if let Ok(sender) = resume_sender.lock() {
+            if let Some(sender) = sender.as_ref() { let _ = sender.send(EngineCommand::Resume); }
+        }
+        if let Some(window) = resume_weak.upgrade() {
+            window.set_processing_running(true);
+            window.set_processing_paused(false);
+        }
+    });
+
+    let stop_sender = command_sender.clone();
+    ui.on_stop_processing(move || {
+        if let Ok(sender) = stop_sender.lock() {
+            if let Some(sender) = sender.as_ref() { let _ = sender.send(EngineCommand::Stop); }
+        }
+    });
+
     ui.on_restart_app(|| {
         if let Ok(executable) = std::env::current_exe() {
             if Command::new(executable).spawn().is_ok() { process::exit(0); }
