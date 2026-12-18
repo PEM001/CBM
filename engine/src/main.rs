@@ -1,4 +1,5 @@
 use anyhow::{Context, Result};
+use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread;
@@ -142,7 +143,22 @@ fn run_process(args: &[String]) -> Result<()> {
     let database = Database::open(&database_path)?;
     let (command_tx, command_rx) = mpsc::channel::<EngineCommand>();
     let (event_tx, event_rx) = mpsc::channel::<EngineEvent>();
-    drop(command_tx); // اجرای فعلی تا پایان صف ادامه می‌یابد؛ کنترل توقف در مرحله بعد اضافه می‌شود.
+    // فرمان‌ها از stdin دریافت می‌شوند؛ Electron می‌تواند در حین اجرا pause/resume/stop بفرستد.
+    thread::spawn(move || {
+        for line in io::stdin().lock().lines() {
+            let Ok(line) = line else { break; };
+            let command = match line.trim() {
+                "pause" => Some(EngineCommand::Pause),
+                "resume" => Some(EngineCommand::Resume),
+                "stop" => Some(EngineCommand::Stop),
+                _ => None,
+            };
+            if let Some(command) = command {
+                if command_tx.send(command).is_err() { break; }
+            }
+        }
+        // با بسته‌شدن stdin، worker در مرز بعدی امن متوقف می‌شود.
+    });
     let worker = thread::spawn(move || run_job(&database, job_id, &settings, &command_rx, &event_tx));
     for event in event_rx { emit_event(event); }
     worker.join().map_err(|_| anyhow::anyhow!("پردازشگر به‌طور غیرمنتظره متوقف شد"))??;
