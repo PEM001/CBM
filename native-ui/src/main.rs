@@ -1,6 +1,6 @@
 use caesium_bulk_engine::database::Database;
 use caesium_bulk_engine::engine::run_job;
-use caesium_bulk_engine::models::{EngineCommand, EngineEvent, JobSettings, JobStatus};
+use caesium_bulk_engine::models::{DuplicatePolicy, EngineCommand, EngineEvent, JobSettings, JobStatus, OutputMode};
 use caesium_bulk_engine::scanner::Scanner;
 use slint::ComponentHandle;
 use serde_json::Value;
@@ -459,6 +459,18 @@ mod localization_tests {
         let persian_keys = persian.as_object().expect("Persian locale must be an object")
             .keys().collect::<BTreeSet<_>>();
         assert_eq!(english_keys, persian_keys, "locale files must expose identical keys");
+    }
+
+
+    #[test]
+    fn native_default_compression_settings_never_replace_originals() {
+        let settings = JobSettings::default();
+        assert_eq!(settings.output_mode, OutputMode::BesideOriginal);
+        assert_eq!(settings.duplicate_policy, DuplicatePolicy::SkipDuplicate);
+        assert_eq!(settings.suffix, "_compressed");
+        assert_eq!(settings.concurrency, 1);
+        assert!(settings.skip_if_larger);
+        assert!(settings.validate().is_ok());
     }
 
     #[test]
