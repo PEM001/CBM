@@ -132,6 +132,29 @@ fn now_unix() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|value| value.as_secs() as i64).unwrap_or(0)
 }
 
+fn history_summary() -> String {
+    let Ok(database) = Database::open(&database_path()) else { return "No history available yet.".into(); };
+    let Ok(jobs) = database.get_recent_jobs(30) else { return "Could not read processing history.".into(); };
+    if jobs.is_empty() { return "No processing batches have been recorded yet.".into(); }
+    jobs.iter().map(|job| format!(
+        "#{}  ·  {:?}  ·  {} images ({} completed, {} skipped, {} failed)\n{}",
+        job.id, job.status, job.total_images, job.completed_images,
+        job.skipped_images, job.failed_images, job.root_folder.display()
+    )).collect::<Vec<_>>().join("\n\n")
+}
+
+fn problems_summary() -> String {
+    let Ok(database) = Database::open(&database_path()) else { return "No problem report available.".into(); };
+    let Ok(jobs) = database.get_recent_jobs(1) else { return "Could not read problem report.".into(); };
+    let Some(job) = jobs.first() else { return "No processing batch has been recorded yet.".into(); };
+    let Ok(problems) = database.get_problems(job.id, 100, 0) else { return "Could not read problem records.".into(); };
+    if problems.is_empty() { return format!("No problem records in the latest batch (#{}) .", job.id); }
+    problems.iter().map(|problem| format!(
+        "{}  ·  {:?}\n{}\n{}",
+        problem.file_name, problem.status, problem.reason, problem.full_path.display()
+    )).collect::<Vec<_>>().join("\n\n")
+}
+
 fn scan_folder(root: &Path) -> Result<(u64, u64, i64), String> {
     let canonical_root = fs::canonicalize(root).map_err(|error| format!("خواندن مسیر پوشه ممکن نشد: {error}"))?;
     if !canonical_root.is_dir() {
@@ -199,6 +222,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_workspace(tr(&strings, "workspace").into());
     ui.set_tr_dashboard(tr(&strings, "dashboard").into());
     ui.set_tr_settings(tr(&strings, "settings").into());
+    ui.set_tr_history(tr(&strings, "history").into());
+    ui.set_tr_problems(tr(&strings, "problems").into());
+    ui.set_tr_refresh(tr(&strings, "refresh").into());
+    ui.set_history_text(history_summary().into());
+    ui.set_problems_text(problems_summary().into());
     ui.set_tr_safe_processing(tr(&strings, "safe_processing").into());
     ui.set_tr_safe_message(tr(&strings, "safe_message").into());
     ui.set_tr_dashboard_title(tr(&strings, "dashboard_title").into());
@@ -354,6 +382,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 });
             }
         });
+    });
+
+    let refresh_weak = ui.as_weak();
+    ui.on_refresh_data(move || {
+        if let Some(window) = refresh_weak.upgrade() {
+            window.set_history_text(history_summary().into());
+            window.set_problems_text(problems_summary().into());
+        }
     });
 
     let current_job: Arc<Mutex<Option<(PathBuf, i64)>>> = Arc::new(Mutex::new(None));
