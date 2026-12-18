@@ -50,6 +50,7 @@ export component MainWindow inherits Window {
     in-out property <bool> job-ready: false;
     in-out property <bool> processing-running: false;
     in-out property <bool> processing-paused: false;
+    in-out property <float> progress-fraction: 0;
     in-out property <string> tr_start_processing: "";
     in-out property <string> tr_pause_processing: "";
     in-out property <string> tr_resume_processing: "";
@@ -209,6 +210,19 @@ export component MainWindow inherits Window {
                                     color: #2563eb;
                                     font-size: 15px;
                                     horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Rectangle {
+                                    height: 8px;
+                                    background: #e4e7ec;
+                                    border-radius: 4px;
+                                    Rectangle {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width * root.progress-fraction;
+                                        height: parent.height;
+                                        background: #2563eb;
+                                        border-radius: 4px;
+                                    }
                                 }
                                 HorizontalLayout {
                                     spacing: 8px;
