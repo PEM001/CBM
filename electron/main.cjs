@@ -81,8 +81,10 @@ app.whenReady().then(() => {
       String(Boolean(settings.jpegPreserveIcc)), String(settings.pngQuality ?? 30),
       String(settings.pngOptimizationLevel ?? 6), String(settings.webpQuality ?? 60)
     ];
+    if (activeEngineChild) throw new Error('یک پردازش در حال اجراست.');
     return await new Promise((resolve, reject) => {
-      const child = spawn(executable, args, { windowsHide: true });
+      const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      activeEngineChild = child;
       let stdoutBuffer = '';
       let stderr = '';
       let engineError = '';
