@@ -19,7 +19,7 @@
   "app_settings": "Application settings",
   "scale_title": "Interface scale",
   "scale_desc": "Changes the size of all application elements. The default is 100%.",
-  "scale_saved": "Scale saved. Restart the application to apply it.",
+  "scale_saved": "Scale {percent}% saved. Restart the application to apply it.",
   "save_scale": "Save scale",
   "restart": "Restart now",
   "restart_hint": "The application must restart to apply the new scale.",
@@ -29,5 +29,12 @@
   "language_desc": "Choose Automatic to follow Windows language. Missing translations fall back to English.",
   "language_auto": "Automatic",
   "language_en": "English",
-  "language_fa": "فارسی"
+  "language_fa": "فارسی",
+  "language_saved": "Language preference saved. Restart the application to apply it.",
+  "status_ready": "The processing engine is ready to connect.",
+  "status_selecting": "Waiting for folder selection…",
+  "status_cancelled": "Folder selection was cancelled.",
+  "status_scan_done": "Scan complete: {count} images found.",
+  "status_scan_error": "Scan failed: {error}",
+  "summary_scan_done": "{count} images queued; {inaccessible} inaccessible paths; job ID: {job_id}"
 }
