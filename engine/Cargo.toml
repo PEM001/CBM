@@ -1,0 +1,11 @@
+[package]
+name = "caesium-bulk-engine"
+version = "0.3.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+caesium = { package = "libcaesium", version = "0.21.2" }
+rusqlite = { version = "0.32", features = ["bundled"] }
+walkdir = "2"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "tiff", "gif"] }
