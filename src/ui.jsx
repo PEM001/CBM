@@ -39,6 +39,7 @@ export default function App() {
   const [scanBusy, setScanBusy] = useState(false);
   const [scanSummary, setScanSummary] = useState(null);
   const [processing, setProcessing] = useState(false);
+  const [enginePaused, setEnginePaused] = useState(false);
   const [processStats, setProcessStats] = useState(null);
   const [activityItems, setActivityItems] = useState([]);
 
@@ -50,12 +51,17 @@ export default function App() {
       if (['imageStarted', 'imageCompleted', 'imageSkipped', 'imageFailed'].includes(event.event)) {
         setActivityItems(items => [{ ...event, key: `${Date.now()}-${Math.random()}` }, ...items].slice(0, 100));
       }
-      if (event.event === 'completed') setProcessing(false);
+      if (event.event === 'paused') setEnginePaused(true);
+      if (event.event === 'completed' || event.event === 'stopped') { setProcessing(false); setEnginePaused(false); }
     });
     return () => unsubscribe?.();
   }, []);
 
   const update = (key, value) => setSettings(old => ({ ...old, [key]: value }));
+  const sendEngineCommand = async (command) => {
+    try { await window.caesiumApp?.sendEngineCommand?.(command); }
+    catch (error) { setNotice(error?.message || 'ارسال فرمان به موتور ناموفق بود.'); }
+  };
   const chooseFolder = async (which) => {
     try {
       const selected = await window.caesiumApp?.selectFolder?.(which === 'output' ? outputFolder : folder);
@@ -75,6 +81,7 @@ export default function App() {
     setShowStartOptions(false);
     setScanBusy(true);
     setProcessing(false);
+    setEnginePaused(false);
     setProcessStats(null);
     setActivityItems([]);
     setNotice('در حال اسکن و ثبت تصاویر در صف SQLite…');
@@ -161,7 +168,7 @@ export default function App() {
           <div className="start-row"><div className="start-note"><ShieldCheck size={17}/><span>در این نسخه هیچ فایل اصلی به‌صورت خودکار حذف یا جایگزین نمی‌شود.</span></div><button className="button primary large" onClick={startClick} disabled={scanBusy}><Play size={17} fill="currentColor"/> {scanBusy ? (processing ? 'در حال فشرده‌سازی…' : 'در حال آماده‌سازی…') : 'شروع فشرده‌سازی'}</button></div>
         </section>
 
-        <aside className="right-column"><div className="panel status-panel"><div className="section-title"><div><h2>وضعیت پردازش</h2><p>خلاصه وضعیت دسته فعلی</p></div><span className="status-badge idle">آماده‌به‌کار</span></div><div className="empty-progress"><div className="empty-ring"><Gauge size={28}/></div><b>{processing ? 'فشرده‌سازی در حال اجرا' : processStats?.total ? 'پردازش پایان یافته یا متوقف است' : 'هنوز پردازشی شروع نشده'}</b><span>{processing ? 'فشرده‌سازی تصاویر در حال انجام است.' : 'پس از شروع، پیشرفت اینجا نمایش داده می‌شود.'}</span></div><div className="progress-line"><span style={{width: processStats && processStats.total ? `${Math.round(processStats.processed / processStats.total * 100)}%` : '0%'}}/><b>{processStats && processStats.total ? `${Math.round(processStats.processed / processStats.total * 100)}٪` : '۰٪'}</b></div><div className="stat-grid"><Stat label="کل تصاویر" value={scanSummary ? scanSummary.total.toLocaleString('fa-IR') : '—'} icon={Images} tone="blue"/><Stat label="پردازش‌شده" value={processStats ? processStats.completed.toLocaleString('fa-IR') : '۰'} icon={CheckCircle2} tone="green"/><Stat label="باقی‌مانده" value={processStats ? processStats.remaining.toLocaleString('fa-IR') : (scanSummary ? scanSummary.total.toLocaleString('fa-IR') : '—')} icon={RefreshCw} tone="orange"/><Stat label="مشکل‌دار" value={(processStats ? processStats.failed + processStats.skipped : (scanSummary?.inaccessible || 0)).toLocaleString('fa-IR')} icon={FileWarning} tone="red"/></div></div>
+        <aside className="right-column"><div className="panel status-panel"><div className="section-title"><div><h2>وضعیت پردازش</h2><p>خلاصه وضعیت دسته فعلی</p></div><span className="status-badge idle">آماده‌به‌کار</span></div><div className="empty-progress"><div className="empty-ring"><Gauge size={28}/></div><b>{processing ? 'فشرده‌سازی در حال اجرا' : processStats?.total ? 'پردازش پایان یافته یا متوقف است' : 'هنوز پردازشی شروع نشده'}</b><span>{processing ? 'فشرده‌سازی تصاویر در حال انجام است.' : 'پس از شروع، پیشرفت اینجا نمایش داده می‌شود.'}</span></div>{processing && <div className="control-row"><button className="button secondary" onClick={()=>sendEngineCommand(enginePaused ? 'resume' : 'pause')}>{enginePaused ? <Play size={15}/> : <Pause size={15}/>} {enginePaused ? 'ادامه پردازش' : 'مکث امن'}</button><button className="button danger-outline" onClick={()=>sendEngineCommand('stop')}><Square size={14}/> توقف پس از پایان تصویر جاری</button></div>}<div className="progress-line"><span style={{width: processStats && processStats.total ? `${Math.round(processStats.processed / processStats.total * 100)}%` : '0%'}}/><b>{processStats && processStats.total ? `${Math.round(processStats.processed / processStats.total * 100)}٪` : '۰٪'}</b></div><div className="stat-grid"><Stat label="کل تصاویر" value={scanSummary ? scanSummary.total.toLocaleString('fa-IR') : '—'} icon={Images} tone="blue"/><Stat label="پردازش‌شده" value={processStats ? processStats.completed.toLocaleString('fa-IR') : '۰'} icon={CheckCircle2} tone="green"/><Stat label="باقی‌مانده" value={processStats ? processStats.remaining.toLocaleString('fa-IR') : (scanSummary ? scanSummary.total.toLocaleString('fa-IR') : '—')} icon={RefreshCw} tone="orange"/><Stat label="مشکل‌دار" value={(processStats ? processStats.failed + processStats.skipped : (scanSummary?.inaccessible || 0)).toLocaleString('fa-IR')} icon={FileWarning} tone="red"/></div></div>
           <div className="panel activity-panel"><div className="section-title"><div><h2>فعالیت‌های اخیر</h2><p>رویدادهای پردازش به‌ترتیب زمان</p></div><button className="pause-display" onClick={()=>setDisplayPaused(p=>({...p,activity:!p.activity}))}>{displayPaused.activity?<Play size={14}/>:<Pause size={14}/>} {displayPaused.activity?'ادامه نمایش':'توقف نمایش'}</button></div>{displayPaused.activity?<div className="paused-message">نمایش فعالیت‌ها متوقف است؛ فشرده‌سازی مستقل ادامه دارد.</div>:activityItems.length ? <div className="activity-empty">{activityItems.slice(0,8).map(item=><div key={item.key} className="activity-row"><div className="activity-dot"/><span>{item.event==='imageStarted'?'شروع':item.event==='imageCompleted'?'تکمیل':item.event==='imageSkipped'?'رد شد':'خطا'}: {item.fileName}</span></div>)}</div> : <div className="activity-empty"><div className="activity-dot"/><span>هنوز فعالیتی ثبت نشده است.</span></div>}</div>
           <div className="engine-card"><div className="engine-card-icon"><MonitorDown size={20}/></div><div><b>{engineStatus.connected ? 'موتور Rust شناسایی شد' : 'موتور Rust متصل نیست'}</b><span>{processing ? 'فشرده‌سازی در حال اجراست.' : scanSummary ? `آخرین دسته: ${scanSummary.total.toLocaleString('fa-IR')} تصویر · شناسه ${scanSummary.jobId}` : 'موتور Rust برای اسکن و فشرده‌سازی آماده است.'}</span></div></div>
         </aside>
