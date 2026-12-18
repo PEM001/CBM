@@ -276,3 +276,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.run()?;
     Ok(())
 }
+
+
+#[cfg(test)]
+mod localization_tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn embedded_locale_files_are_valid_and_have_matching_keys() {
+        let english: Value = serde_json::from_str(EN_LOCALE).expect("English locale JSON must parse");
+        let persian: Value = serde_json::from_str(FA_LOCALE).expect("Persian locale JSON must parse");
+        let english_keys = english.as_object().expect("English locale must be an object")
+            .keys().collect::<BTreeSet<_>>();
+        let persian_keys = persian.as_object().expect("Persian locale must be an object")
+            .keys().collect::<BTreeSet<_>>();
+        assert_eq!(english_keys, persian_keys, "locale files must expose identical keys");
+    }
+
+    #[test]
+    fn every_embedded_translation_value_is_a_non_empty_string() {
+        for locale in [EN_LOCALE, FA_LOCALE] {
+            let value: Value = serde_json::from_str(locale).expect("locale JSON must parse");
+            let entries = value.as_object().expect("locale must be a JSON object");
+            assert!(entries.values().all(|entry| entry.as_str().is_some_and(|text| !text.trim().is_empty())));
+        }
+    }
+}
