@@ -42,8 +42,8 @@ export component MainWindow inherits Window {
     in-out property <[string]> language-options: [];
     in-out property <string> language-message: "";
     in-out property <int> scale-index: 3;
-    in-out property <string> status-message: "موتور پردازش برای اتصال آماده است.";
-    in-out property <string> scale-message: "مقیاس فعلی: ۱۰۰٪";
+    in-out property <string> status-message: "";
+    in-out property <string> scale-message: "";
     in-out property <string> selected-folder: root.tr_folder_empty;
     in-out property <string> scan-summary: root.tr_queue_empty;
     in-out property <bool> scan-enabled: true;
@@ -321,7 +321,7 @@ export component MainWindow inherits Window {
                                     horizontal-alignment: root.is-rtl ? right : left;
                                 }
                                 Text {
-                                    text: "Fluent Design 2 فعال است. سبک ویجت‌ها در زمان ساخت برنامه روی Fluent قفل شده است.";
+                                    text: root.tr_appearance_desc;
                                     color: #667085;
                                     font-size: 13px;
                                     wrap: word-wrap;
