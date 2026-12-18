@@ -4,20 +4,52 @@ export component MainWindow inherits Window {
     title: "Caesium Bulk Manager";
     width: 1180px;
     height: 780px;
-    min-width: 900px;
-    min-height: 640px;
     background: #f5f6f8;
 
     in-out property <int> page: 0;
+    in-out property <string> tr_app_description: "";
+    in-out property <string> tr_native_version: "";
+    in-out property <string> tr_workspace: "";
+    in-out property <string> tr_dashboard: "";
+    in-out property <string> tr_settings: "";
+    in-out property <string> tr_safe_processing: "";
+    in-out property <string> tr_safe_message: "";
+    in-out property <string> tr_dashboard_title: "";
+    in-out property <string> tr_folder_title: "";
+    in-out property <string> tr_folder_desc: "";
+    in-out property <string> tr_select_scan: "";
+    in-out property <string> tr_folder_empty: "";
+    in-out property <string> tr_queue_empty: "";
+    in-out property <string> tr_processing_status: "";
+    in-out property <string> tr_image_count: "";
+    in-out property <string> tr_migration_title: "";
+    in-out property <string> tr_migration_desc: "";
+    in-out property <string> tr_app_settings: "";
+    in-out property <string> tr_scale_title: "";
+    in-out property <string> tr_scale_desc: "";
+    in-out property <string> tr_save_scale: "";
+    in-out property <string> tr_restart: "";
+    in-out property <string> tr_restart_hint: "";
+    in-out property <string> tr_appearance_title: "";
+    in-out property <string> tr_appearance_desc: "";
+    in-out property <string> tr_language_title: "";
+    in-out property <string> tr_language_desc: "";
+    in-out property <string> tr_language_auto: "";
+    in-out property <string> tr_language_en: "";
+    in-out property <string> tr_language_fa: "";
+    in-out property <bool> is-rtl: false;
+    in-out property <int> language-index: 0;
+    in-out property <string> language-message: "";
     in-out property <int> scale-index: 3;
     in-out property <string> status-message: "موتور پردازش برای اتصال آماده است.";
     in-out property <string> scale-message: "مقیاس فعلی: ۱۰۰٪";
-    in-out property <string> selected-folder: "هنوز پوشه‌ای انتخاب نشده است.";
-    in-out property <string> scan-summary: "صف پردازش خالی است.";
+    in-out property <string> selected-folder: root.tr_folder_empty;
+    in-out property <string> scan-summary: root.tr_queue_empty;
     in-out property <bool> scan-enabled: true;
     callback select-folder();
     callback save-scale(int);
     callback restart-app();
+    callback save-language(int);
 
     VerticalLayout {
         spacing: 0px;
@@ -39,15 +71,15 @@ export component MainWindow inherits Window {
                     font-weight: 700;
                 }
                 Text {
-                    text: "مدیریت فشرده‌سازی تصاویر";
+                    text: root.tr_app_description;
                     color: #20242b;
                     font-size: 18px;
                     horizontal-stretch: 1;
-                    horizontal-alignment: right;
+                    horizontal-alignment: root.is-rtl ? right : left;
                     vertical-alignment: center;
                 }
                 Text {
-                    text: "نسخه بومی Rust";
+                    text: root.tr_native_version;
                     color: #667085;
                     font-size: 12px;
                 }
@@ -66,30 +98,30 @@ export component MainWindow inherits Window {
                     padding: 16px;
                     spacing: 8px;
                     Text {
-                        text: "فضای کاری";
+                        text: root.tr_workspace;
                         color: #667085;
                         font-size: 12px;
                         horizontal-alignment: right;
                     }
                     Button {
-                        text: "داشبورد";
+                        text: root.page == 0 ? root.tr_dashboard : root.tr_settings;
                         primary: root.page == 0;
                         clicked => { root.page = 0; }
                     }
                     Button {
-                        text: "تنظیمات";
+                        text: root.tr_settings;
                         primary: root.page == 1;
                         clicked => { root.page = 1; }
                     }
                     Rectangle { vertical-stretch: 1; background: transparent; }
                     Text {
-                        text: "پردازش ایمن";
+                        text: root.tr_safe_processing;
                         color: #16834a;
                         font-size: 13px;
                         horizontal-alignment: right;
                     }
                     Text {
-                        text: "فایل اصلی بدون اجازه تغییر نمی‌کند.";
+                        text: root.tr_safe_message;
                         color: #667085;
                         font-size: 11px;
                         wrap: word-wrap;
@@ -106,7 +138,7 @@ export component MainWindow inherits Window {
                     if root.page == 0 : VerticalLayout {
                         spacing: 18px;
                         Text {
-                            text: "داشبورد";
+                            text: root.tr_dashboard;
                             color: #20242b;
                             font-size: 26px;
                             font-weight: 700;
@@ -121,20 +153,20 @@ export component MainWindow inherits Window {
                                 padding: 22px;
                                 spacing: 12px;
                                 Text {
-                                    text: "پوشه تصاویر";
+                                    text: root.tr_folder_title;
                                     color: #20242b;
                                     font-size: 18px;
                                     font-weight: 600;
                                     horizontal-alignment: right;
                                 }
                                 Text {
-                                    text: "پوشه‌ای برای اسکن انتخاب کنید. تصاویر به‌صورت بازگشتی پیدا و مستقیماً در صف موتور Rust ثبت می‌شوند.";
+                                    text: root.tr_folder_desc;
                                     color: #667085;
                                     font-size: 13px;
                                     wrap: word-wrap;
                                     horizontal-alignment: right;
                                 }
-                                Button { text: "انتخاب پوشه و اسکن"; enabled: root.scan-enabled; clicked => { root.select-folder(); } }\n                                Text { text: root.selected-folder; color: #475467; font-size: 12px; wrap: word-wrap; horizontal-alignment: right; }\n                                Text { text: root.scan-summary; color: #2563eb; font-size: 13px; horizontal-alignment: right; }
+                                Button { text: root.tr_select_scan; enabled: root.scan-enabled; clicked => { root.select-folder(); } }\n                                Text { text: root.selected-folder; color: #475467; font-size: 12px; wrap: word-wrap; horizontal-alignment: right; }\n                                Text { text: root.scan-summary; color: #2563eb; font-size: 13px; horizontal-alignment: right; }
                             }
                         }
                         Rectangle {
@@ -146,7 +178,7 @@ export component MainWindow inherits Window {
                                 padding: 22px;
                                 spacing: 12px;
                                 Text {
-                                    text: "وضعیت پردازش";
+                                    text: root.tr_processing_status;
                                     color: #20242b;
                                     font-size: 18px;
                                     font-weight: 600;
@@ -159,7 +191,7 @@ export component MainWindow inherits Window {
                                     horizontal-alignment: right;
                                 }
                                 Text {
-                                    text: "۰ از ۰ تصویر";
+                                    text: root.tr_image_count;
                                     color: #2563eb;
                                     font-size: 15px;
                                     horizontal-alignment: right;
@@ -173,14 +205,14 @@ export component MainWindow inherits Window {
                                 padding: 16px;
                                 spacing: 6px;
                                 Text {
-                                    text: "مهاجرت رابط در حال انجام است";
+                                    text: root.tr_migration_title;
                                     color: #1d4ed8;
                                     font-size: 14px;
                                     font-weight: 600;
                                     horizontal-alignment: right;
                                 }
                                 Text {
-                                    text: "انتخاب پوشه و اسکن اکنون مستقیماً با کتابخانه Rust و پایگاه داده SQLite انجام می‌شود. اتصال صف فشرده‌سازی در مرحله بعد اضافه می‌شود.";
+                                    text: root.tr_migration_desc;
                                     color: #334155;
                                     font-size: 12px;
                                     wrap: word-wrap;
@@ -193,7 +225,7 @@ export component MainWindow inherits Window {
                     if root.page == 1 : VerticalLayout {
                         spacing: 18px;
                         Text {
-                            text: "تنظیمات برنامه";
+                            text: root.tr_app_settings;
                             color: #20242b;
                             font-size: 26px;
                             font-weight: 700;
@@ -208,14 +240,14 @@ export component MainWindow inherits Window {
                                 padding: 22px;
                                 spacing: 14px;
                                 Text {
-                                    text: "مقیاس رابط کاربری";
+                                    text: root.tr_scale_title;
                                     color: #20242b;
                                     font-size: 18px;
                                     font-weight: 600;
                                     horizontal-alignment: right;
                                 }
                                 Text {
-                                    text: "اندازه تمام اجزای برنامه را تغییر می‌دهد. مقدار پیش‌فرض ۱۰۰٪ است.";
+                                    text: root.tr_scale_desc;
                                     color: #667085;
                                     font-size: 13px;
                                     wrap: word-wrap;
@@ -234,20 +266,39 @@ export component MainWindow inherits Window {
                                 HorizontalLayout {
                                     alignment: end;
                                     Button {
-                                        text: "ذخیره مقیاس";
+                                        text: root.tr_save_scale;
                                         primary: true;
                                         clicked => { root.save-scale(root.scale-index); }
                                     }
                                     Button {
-                                        text: "راه‌اندازی مجدد";
+                                        text: root.tr_restart;
                                         clicked => { root.restart-app(); }
                                     }
                                 }
                                 Text {
-                                    text: "برای اعمال مقیاس جدید، برنامه باید دوباره راه‌اندازی شود.";
+                                    text: root.tr_restart_hint;
                                     color: #8a5a00;
                                     font-size: 12px;
                                     horizontal-alignment: right;
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text { text: root.tr_language_title; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.tr_language_desc; color: #667085; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: [root.tr_language_auto, root.tr_language_en, root.tr_language_fa]; current-index <=> root.language-index; }
+                                Text { text: root.language-message; color: #667085; font-size: 12px; horizontal-alignment: root.is-rtl ? right : left; }
+                                HorizontalLayout {
+                                    alignment: end;
+                                    Button { text: root.tr_save_scale; primary: true; clicked => { root.save-language(root.language-index); } }
                                 }
                             }
                         }
@@ -260,7 +311,7 @@ export component MainWindow inherits Window {
                                 padding: 22px;
                                 spacing: 8px;
                                 Text {
-                                    text: "ظاهر برنامه";
+                                    text: root.tr_appearance_title;
                                     color: #20242b;
                                     font-size: 18px;
                                     font-weight: 600;
