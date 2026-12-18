@@ -12,6 +12,10 @@ export component MainWindow inherits Window {
     in-out property <int> scale-index: 3;
     in-out property <string> status-message: "موتور پردازش برای اتصال آماده است.";
     in-out property <string> scale-message: "مقیاس فعلی: ۱۰۰٪";
+    in-out property <string> selected-folder: "هنوز پوشه‌ای انتخاب نشده است.";
+    in-out property <string> scan-summary: "صف پردازش خالی است.";
+    in-out property <bool> scan-enabled: true;
+    callback select-folder();
     callback save-scale(int);
     callback restart-app();
 
@@ -124,13 +128,13 @@ export component MainWindow inherits Window {
                                     horizontal-alignment: right;
                                 }
                                 Text {
-                                    text: "در مرحله بعد، انتخاب پوشه و اتصال مستقیم به صف SQLite در این رابط فعال می‌شود.";
+                                    text: "پوشه‌ای برای اسکن انتخاب کنید. تصاویر به‌صورت بازگشتی پیدا و مستقیماً در صف موتور Rust ثبت می‌شوند.";
                                     color: #667085;
                                     font-size: 13px;
                                     wrap: word-wrap;
                                     horizontal-alignment: right;
                                 }
-                                Button { text: "انتخاب پوشه"; enabled: false; }
+                                Button { text: "انتخاب پوشه و اسکن"; enabled: root.scan-enabled; clicked => { root.select-folder(); } }\n                                Text { text: root.selected-folder; color: #475467; font-size: 12px; wrap: word-wrap; horizontal-alignment: right; }\n                                Text { text: root.scan-summary; color: #2563eb; font-size: 13px; horizontal-alignment: right; }
                             }
                         }
                         Rectangle {
@@ -176,7 +180,7 @@ export component MainWindow inherits Window {
                                     horizontal-alignment: right;
                                 }
                                 Text {
-                                    text: "موتور Caesium و داده‌های SQLite حفظ می‌شوند. تا تکمیل قابلیت‌ها، رابط قبلی حذف نخواهد شد.";
+                                    text: "انتخاب پوشه و اسکن اکنون مستقیماً با کتابخانه Rust و پایگاه داده SQLite انجام می‌شود. اتصال صف فشرده‌سازی در مرحله بعد اضافه می‌شود.";
                                     color: #334155;
                                     font-size: 12px;
                                     wrap: word-wrap;
