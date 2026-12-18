@@ -105,7 +105,8 @@ app.whenReady().then(() => {
       });
       child.stderr.on('data', chunk => { stderr += chunk; });
       child.on('error', error => { if (activeEngineChild === child) activeEngineChild = null; reject(error); });
-      child.on('close', code => {\n        if (activeEngineChild === child) activeEngineChild = null;
+      child.on('close', code => {
+        if (activeEngineChild === child) activeEngineChild = null;
         if (stdoutBuffer.trim()) {
           try {
             const event = JSON.parse(stdoutBuffer);
