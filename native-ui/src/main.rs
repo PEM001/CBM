@@ -192,10 +192,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_language_auto(tr(&strings, "language_auto").into());
     ui.set_tr_language_en(tr(&strings, "language_en").into());
     ui.set_tr_language_fa(tr(&strings, "language_fa").into());
-    ui.set_scale_message(tr(&strings, "scale_current").into());
+    ui.set_scale_message(tr(&strings, "scale_current").replace("{percent}", &((SCALE_FACTORS[scale_index] * 100.0).round() as u32).to_string()).into());
     ui.set_status_message(tr(&strings, "status_ready").into());
 
     let scale_saved_template = tr(&strings, "scale_saved");
+    let scale_error_message = tr(&strings, "scale_error");
     let weak = ui.as_weak();
     ui.on_save_scale(move |index| {
         let Some(window) = weak.upgrade() else { return; };
@@ -205,7 +206,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let percent = (SCALE_FACTORS[index] * 100.0).round() as u32;
                 window.set_scale_message(scale_saved_template.replace("{percent}", &percent.to_string()).into());
             }
-            Err(error) => window.set_scale_message(error.into()),
+            Err(_error) => window.set_scale_message(scale_error_message.clone().into()),
         }
     });
 
@@ -232,7 +233,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let weak = weak.clone();
         let messages = messages_for_scan.clone();
         thread::spawn(move || {
-            let selected = rfd::FileDialog::new().set_title("Select image folder").pick_folder();
+            let folder_title = tr(&messages, "folder_title");
+            let selected = rfd::FileDialog::new().set_title(&folder_title).pick_folder();
             let message = match selected {
                 None => tr(&messages, "status_cancelled"),
                 Some(folder) => {
