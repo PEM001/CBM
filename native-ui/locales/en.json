@@ -38,5 +38,17 @@
   "status_scan_error": "Scan failed: {error}",
   "summary_scan_done": "{count} images queued; {inaccessible} inaccessible paths; job ID: {job_id}",
   "scale_current": "Current scale: {percent}%",
-  "scale_error": "Could not save scale settings."
+  "scale_error": "Could not save scale settings.",
+  "start_processing": "Start compression",
+  "pause_processing": "Pause",
+  "resume_processing": "Resume",
+  "stop_processing": "Stop",
+  "processing_started": "Compression started.",
+  "processing_paused": "Compression paused.",
+  "processing_stopped": "Compression stopped.",
+  "processing_completed": "Compression completed.",
+  "processing_error": "Processing error: {error}",
+  "image_started": "Processing: {name}",
+  "processing_stats": "{processed} / {total} processed · {completed} completed · {skipped} skipped · {failed} failed",
+  "processing_not_ready": "Scan a folder before starting compression."
 }
