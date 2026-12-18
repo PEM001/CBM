@@ -178,7 +178,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_folder_empty(tr(&strings, "folder_empty").into());
     ui.set_tr_queue_empty(tr(&strings, "queue_empty").into());
     ui.set_tr_processing_status(tr(&strings, "processing_status").into());
-    ui.set_tr_image_count(tr(&strings, "image_count").into());
+    ui.set_tr_image_count(tr(&strings, "image_count").replace("{processed}", "0").replace("{total}", "0").into());
     ui.set_tr_migration_title(tr(&strings, "migration_title").into());
     ui.set_tr_migration_desc(tr(&strings, "migration_desc").into());
     ui.set_tr_app_settings(tr(&strings, "app_settings").into());
