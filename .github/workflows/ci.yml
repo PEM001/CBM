@@ -2,7 +2,7 @@ name: Build validation
 
 on:
   push:
-    branches: ["feature/safe-bulk-engine-v1"]
+    branches: ["feature/safe-bulk-engine-v1", "feature/native-slint-fluent-ui"]
   pull_request:
     branches: ["main"]
 
@@ -30,3 +30,6 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Check native Slint UI
+        working-directory: native-ui
+        run: cargo check
