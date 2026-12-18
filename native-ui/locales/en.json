@@ -13,7 +13,7 @@
   "folder_empty": "No folder selected yet.",
   "queue_empty": "The processing queue is empty.",
   "processing_status": "Processing status",
-  "image_count": "0 of 0 images",
+  "image_count": "{processed} / {total} images",
   "migration_title": "Interface migration in progress",
   "migration_desc": "Folder selection and scanning now use the Rust library and SQLite database directly. Compression queue integration will be added next.",
   "app_settings": "Application settings",
