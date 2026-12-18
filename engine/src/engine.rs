@@ -99,7 +99,12 @@ pub fn run_job(
                     return Ok(());
                 }
             }
-            Err(TryRecvError::Disconnected) => {}
+            Err(TryRecvError::Disconnected) => {
+                // Losing the controller must never make the worker run unattended.
+                database.update_job_status(job_id, JobStatus::Stopped, now_unix())?;
+                send_event(events, EngineEvent::Stopped);
+                return Ok(());
+            }
             Err(TryRecvError::Empty) => {}
         }
 
@@ -119,49 +124,79 @@ pub fn run_job(
             file_name: image.file_name.clone(),
         });
 
-        match compress_one(database, &image, settings) {
-            Ok(result) if result.skipped => {
-                send_event(events, EngineEvent::ImageSkipped {
+        // Validate image headers before invoking Caesium. Files with unreadable or
+        // corrupt headers are recorded as skipped so one bad file does not count
+        // as a processing failure or interrupt the remaining queue.
+        let source_readable = image::image_dimensions(&image.source_path);
+        if let Err(error) = source_readable {
+            let reason = format!("فایل تصویر قابل خواندن نیست یا سربرگ آن خراب است: {error}");
+            database.update_image_status(
+                image.id,
+                ImageStatus::Skipped,
+                Some(&reason),
+                now_unix(),
+            )?;
+            database.add_problem(
+                &ProblemRecord {
                     image_id: image.id,
                     file_name: image.file_name.clone(),
-                    reason: "طبق تنظیمات، خروجی برای این تصویر نصب نشد.".to_string(),
-                });
-            }
-            Ok(result) => {
-                send_event(events, EngineEvent::ImageCompleted {
-                    image_id: image.id,
-                    file_name: image.file_name.clone(),
-                    original_size: result.original_size,
-                    compressed_size: result.compressed_size,
-                });
-            }
-            Err(error) => {
-                let reason = format!("{error:#}");
-                // Only operations that have not reached the install stage are marked
-                // cancelled. Installed/uncertain operations remain journaled for review.
-                database.cancel_uninstalled_operation(image.id, now_unix())?;
-                database.update_image_status(
-                    image.id,
-                    ImageStatus::Failed,
-                    Some(&reason),
-                    now_unix(),
-                )?;
-                database.add_problem(
-                    &ProblemRecord {
+                    full_path: image.source_path.clone(),
+                    status: ImageStatus::Skipped,
+                    reason: reason.clone(),
+                    timestamp: now_unix(),
+                },
+                job_id,
+            )?;
+            send_event(events, EngineEvent::ImageSkipped {
+                image_id: image.id,
+                file_name: image.file_name.clone(),
+                reason,
+            });
+        } else {
+            match compress_one(database, &image, settings) {
+                Ok(result) if result.skipped => {
+                    send_event(events, EngineEvent::ImageSkipped {
                         image_id: image.id,
                         file_name: image.file_name.clone(),
-                        full_path: image.source_path.clone(),
-                        status: ImageStatus::Failed,
-                        reason: reason.clone(),
-                        timestamp: now_unix(),
-                    },
-                    job_id,
-                )?;
-                send_event(events, EngineEvent::ImageFailed {
-                    image_id: image.id,
-                    file_name: image.file_name.clone(),
-                    reason,
-                });
+                        reason: "طبق تنظیمات، خروجی برای این تصویر نصب نشد.".to_string(),
+                    });
+                }
+                Ok(result) => {
+                    send_event(events, EngineEvent::ImageCompleted {
+                        image_id: image.id,
+                        file_name: image.file_name.clone(),
+                        original_size: result.original_size,
+                        compressed_size: result.compressed_size,
+                    });
+                }
+                Err(error) => {
+                    let reason = format!("{error:#}");
+                    // Only operations that have not reached the install stage are marked
+                    // cancelled. Installed/uncertain operations remain journaled for review.
+                    database.cancel_uninstalled_operation(image.id, now_unix())?;
+                    database.update_image_status(
+                        image.id,
+                        ImageStatus::Failed,
+                        Some(&reason),
+                        now_unix(),
+                    )?;
+                    database.add_problem(
+                        &ProblemRecord {
+                            image_id: image.id,
+                            file_name: image.file_name.clone(),
+                            full_path: image.source_path.clone(),
+                            status: ImageStatus::Failed,
+                            reason: reason.clone(),
+                            timestamp: now_unix(),
+                        },
+                        job_id,
+                    )?;
+                    send_event(events, EngineEvent::ImageFailed {
+                        image_id: image.id,
+                        file_name: image.file_name.clone(),
+                        reason,
+                    });
+                }
             }
         }
 

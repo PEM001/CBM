@@ -27,20 +27,29 @@ function Stat({ label, value, icon: Icon, tone }) {
 export default function App() {
   const [folder, setFolder] = useState('');
   const [outputFolder, setOutputFolder] = useState('');
-  const [settings, setSettings] = useState(initialSettings);
+  const [settings, setSettings] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('cbm-settings-v1');
+      return saved ? { ...initialSettings, ...JSON.parse(saved) } : initialSettings;
+    } catch { return initialSettings; }
+  });
   const [page, setPage] = useState('dashboard');
   const [engineStatus, setEngineStatus] = useState({ connected: false, message: 'اتصال رابط به موتور پردازش هنوز انجام نشده است.' });
   const [version, setVersion] = useState('0.1.0');
   const [displayPaused, setDisplayPaused] = useState({ progress: false, stats: false, activity: false });
   const [showStartOptions, setShowStartOptions] = useState(false);
   const [folderChoice, setFolderChoice] = useState('continue');
-  const [duplicateChoice, setDuplicateChoice] = useState(settings.duplicatePolicy);
   const [notice, setNotice] = useState('');
   const [scanBusy, setScanBusy] = useState(false);
   const [scanSummary, setScanSummary] = useState(null);
   const [processing, setProcessing] = useState(false);
+  const [enginePaused, setEnginePaused] = useState(false);
   const [processStats, setProcessStats] = useState(null);
   const [activityItems, setActivityItems] = useState([]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem('cbm-settings-v1', JSON.stringify(settings)); } catch {}
+  }, [settings]);
 
   useEffect(() => {
     window.caesiumApp?.getVersion?.().then(setVersion).catch(() => {});
@@ -50,12 +59,17 @@ export default function App() {
       if (['imageStarted', 'imageCompleted', 'imageSkipped', 'imageFailed'].includes(event.event)) {
         setActivityItems(items => [{ ...event, key: `${Date.now()}-${Math.random()}` }, ...items].slice(0, 100));
       }
-      if (event.event === 'completed') setProcessing(false);
+      if (event.event === 'paused') setEnginePaused(true);
+      if (event.event === 'completed' || event.event === 'stopped') { setProcessing(false); setEnginePaused(false); }
     });
     return () => unsubscribe?.();
   }, []);
 
   const update = (key, value) => setSettings(old => ({ ...old, [key]: value }));
+  const sendEngineCommand = async (command) => {
+    try { await window.caesiumApp?.sendEngineCommand?.(command); if (command === 'resume') setEnginePaused(false); }
+    catch (error) { setNotice(error?.message || 'ارسال فرمان به موتور ناموفق بود.'); }
+  };
   const chooseFolder = async (which) => {
     try {
       const selected = await window.caesiumApp?.selectFolder?.(which === 'output' ? outputFolder : folder);
@@ -68,13 +82,14 @@ export default function App() {
   };
   const confirmStart = async () => {
     if (settings.outputMode === 'replace') { setNotice('جایگزینی فایل اصلی هنوز غیرفعال است؛ برای محافظت از اصل تصاویر، «کنار فایل اصلی» یا «پوشه خروجی جداگانه» را انتخاب کن.'); return; }
-    if (duplicateChoice === 'replace') { setNotice('جایگزینی خروجی موجود هنوز فعال نیست؛ فعلاً «رد کردن فایل تکراری» را انتخاب کن.'); return; }
+    if (settings.duplicatePolicy === 'replace') { setNotice('جایگزینی خروجی موجود هنوز فعال نیست؛ گزینه رد کردن فایل موجود را انتخاب کن.'); return; }
     if (settings.concurrency !== 1) { setNotice('در این نسخه پردازش ترتیبی است؛ تعداد پردازش هم‌زمان را روی ۱ قرار بده.'); return; }
     if (settings.outputMode === 'separate' && !outputFolder) { setNotice('ابتدا پوشه خروجی جداگانه را انتخاب کن.'); return; }
 
     setShowStartOptions(false);
     setScanBusy(true);
     setProcessing(false);
+    setEnginePaused(false);
     setProcessStats(null);
     setActivityItems([]);
     setNotice('در حال اسکن و ثبت تصاویر در صف SQLite…');
@@ -105,11 +120,11 @@ export default function App() {
         heightOrPercentage: settings.resizeMode === 'percentage' ? settings.percentage : settings.height,
         preventEnlargement: settings.preventEnlargement,
         keepAspect: settings.keepAspect,
-        duplicatePolicy: duplicateChoice
+        duplicatePolicy: settings.duplicatePolicy
       };
-      await window.caesiumApp?.processJob?.(result.jobId, payload);
+      const processResult = await window.caesiumApp?.processJob?.(result.jobId, payload);
       setProcessing(false);
-      setNotice('فشرده‌سازی این دسته به پایان رسید. فایل‌های اصلی بدون جایگزینی باقی مانده‌اند.');
+      setNotice(processResult?.outcome === 'stopped' ? 'پردازش پس از پایان امن تصویر جاری متوقف شد؛ موارد باقی‌مانده در صف پایگاه داده حفظ شده‌اند.' : 'فشرده‌سازی این دسته به پایان رسید. فایل‌های اصلی بدون جایگزینی باقی مانده‌اند.');
       const status = await window.caesiumApp?.getEngineStatus?.();
       if (status) setEngineStatus(status);
     } catch (error) {
@@ -144,11 +159,11 @@ export default function App() {
 
           <div className="panel settings-panel"><div className="section-title"><div><h2>تنظیمات سریع</h2><p>پارامترهای اصلی فشرده‌سازی این دسته</p></div><button className="text-button" onClick={()=>setPage('settings')}>همه تنظیمات <ChevronLeft size={15}/></button></div>
             <div className="quality-box"><div className="quality-head"><div><b>کیفیت فشرده‌سازی</b><small>عدد بالاتر یعنی کیفیت بیشتر و فشرده‌سازی کمتر</small></div><div className="quality-value">{settings.quality}<small>/ ۱۰۰</small></div></div><input className="range" type="range" min="0" max="100" value={settings.quality} onChange={e=>update('quality',Number(e.target.value))}/><div className="range-labels"><span>حجم کمتر</span><span>کیفیت بیشتر</span></div></div>
-            <div className="quick-options"><Field label="فرمت خروجی"><select value={settings.outputFormat} onChange={e=>update('outputFormat',e.target.value)}><option value="original">حفظ فرمت اصلی</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option><option value="tiff">TIFF</option></select></Field><Field label="تعداد پردازش هم‌زمان"><select value={settings.concurrency} onChange={e=>update('concurrency',Number(e.target.value))}><option value="1">۱ (پیشنهادی)</option><option value="2">۲</option><option value="3">۳</option><option value="4">۴</option></select></Field></div>
+            <div className="quick-options"><Field label="فرمت خروجی"><select value={settings.outputFormat} onChange={e=>update('outputFormat',e.target.value)}><option value="original">حفظ فرمت اصلی</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option><option value="tiff">TIFF</option></select></Field><Field label="تعداد پردازش هم‌زمان"><select value={settings.concurrency} onChange={e=>update('concurrency',Number(e.target.value))}><option value="1">۱ (تنها حالت پشتیبانی‌شده در این نسخه)</option></select></Field></div>
           </div>
 
           <div className="panel output-panel"><div className="section-title"><div><h2>محل ذخیره خروجی</h2><p>نحوه ذخیره تصاویر فشرده‌شده را انتخاب کن.</p></div></div>
-            <div className="radio-cards">
+            <div className="inline-setting"><Field label="رفتار با فایل خروجی موجود"><select value={settings.duplicatePolicy} onChange={e=>update('duplicatePolicy',e.target.value)}><option value="skip">رد کردن فایل موجود (ایمن)</option><option value="replace">جایگزینی فایل موجود (فعلاً غیرفعال)</option></select></Field></div><div className="radio-cards">
               <label className={settings.outputMode==='beside'?'radio-card selected':''}><input type="radio" name="output" checked={settings.outputMode==='beside'} onChange={()=>update('outputMode','beside')}/><span className="radio-dot"/><div><b>کنار فایل اصلی</b><small>ذخیره در همان پوشه با پسوند دلخواه</small></div></label>
               <label className={settings.outputMode==='separate'?'radio-card selected':''}><input type="radio" name="output" checked={settings.outputMode==='separate'} onChange={()=>update('outputMode','separate')}/><span className="radio-dot"/><div><b>پوشه خروجی جداگانه</b><small>حفظ ساختار پوشه‌ها در مقصد</small></div></label>
               <label className={settings.outputMode==='replace'?'radio-card selected':''}><input type="radio" name="output" checked={settings.outputMode==='replace'} onChange={()=>update('outputMode','replace')}/><span className="radio-dot"/><div><b>جایگزینی فایل اصلی</b><small>با انتخاب روش جایگزینی</small></div></label>
@@ -161,13 +176,13 @@ export default function App() {
           <div className="start-row"><div className="start-note"><ShieldCheck size={17}/><span>در این نسخه هیچ فایل اصلی به‌صورت خودکار حذف یا جایگزین نمی‌شود.</span></div><button className="button primary large" onClick={startClick} disabled={scanBusy}><Play size={17} fill="currentColor"/> {scanBusy ? (processing ? 'در حال فشرده‌سازی…' : 'در حال آماده‌سازی…') : 'شروع فشرده‌سازی'}</button></div>
         </section>
 
-        <aside className="right-column"><div className="panel status-panel"><div className="section-title"><div><h2>وضعیت پردازش</h2><p>خلاصه وضعیت دسته فعلی</p></div><span className="status-badge idle">آماده‌به‌کار</span></div><div className="empty-progress"><div className="empty-ring"><Gauge size={28}/></div><b>{processing ? 'فشرده‌سازی در حال اجرا' : processStats?.total ? 'پردازش پایان یافته یا متوقف است' : 'هنوز پردازشی شروع نشده'}</b><span>{processing ? 'فشرده‌سازی تصاویر در حال انجام است.' : 'پس از شروع، پیشرفت اینجا نمایش داده می‌شود.'}</span></div><div className="progress-line"><span style={{width: processStats && processStats.total ? `${Math.round(processStats.processed / processStats.total * 100)}%` : '0%'}}/><b>{processStats && processStats.total ? `${Math.round(processStats.processed / processStats.total * 100)}٪` : '۰٪'}</b></div><div className="stat-grid"><Stat label="کل تصاویر" value={scanSummary ? scanSummary.total.toLocaleString('fa-IR') : '—'} icon={Images} tone="blue"/><Stat label="پردازش‌شده" value={processStats ? processStats.completed.toLocaleString('fa-IR') : '۰'} icon={CheckCircle2} tone="green"/><Stat label="باقی‌مانده" value={processStats ? processStats.remaining.toLocaleString('fa-IR') : (scanSummary ? scanSummary.total.toLocaleString('fa-IR') : '—')} icon={RefreshCw} tone="orange"/><Stat label="مشکل‌دار" value={(processStats ? processStats.failed + processStats.skipped : (scanSummary?.inaccessible || 0)).toLocaleString('fa-IR')} icon={FileWarning} tone="red"/></div></div>
+        <aside className="right-column"><div className="panel status-panel"><div className="section-title"><div><h2>وضعیت پردازش</h2><p>خلاصه وضعیت دسته فعلی</p></div><span className="status-badge idle">آماده‌به‌کار</span></div><div className="empty-progress"><div className="empty-ring"><Gauge size={28}/></div><b>{processing ? 'فشرده‌سازی در حال اجرا' : processStats?.total ? 'پردازش پایان یافته یا متوقف است' : 'هنوز پردازشی شروع نشده'}</b><span>{processing ? 'فشرده‌سازی تصاویر در حال انجام است.' : 'پس از شروع، پیشرفت اینجا نمایش داده می‌شود.'}</span></div>{processing && <div className="control-row"><button className="button secondary" onClick={()=>sendEngineCommand(enginePaused ? 'resume' : 'pause')}>{enginePaused ? <Play size={15}/> : <Pause size={15}/>} {enginePaused ? 'ادامه پردازش' : 'مکث امن'}</button><button className="button danger-outline" onClick={()=>sendEngineCommand('stop')}><Square size={14}/> توقف پس از پایان تصویر جاری</button></div>}<div className="progress-line"><span style={{width: processStats && processStats.total ? `${Math.round(processStats.processed / processStats.total * 100)}%` : '0%'}}/><b>{processStats && processStats.total ? `${Math.round(processStats.processed / processStats.total * 100)}٪` : '۰٪'}</b></div><div className="stat-grid"><Stat label="کل تصاویر" value={scanSummary ? scanSummary.total.toLocaleString('fa-IR') : '—'} icon={Images} tone="blue"/><Stat label="پردازش‌شده" value={processStats ? processStats.completed.toLocaleString('fa-IR') : '۰'} icon={CheckCircle2} tone="green"/><Stat label="باقی‌مانده" value={processStats ? processStats.remaining.toLocaleString('fa-IR') : (scanSummary ? scanSummary.total.toLocaleString('fa-IR') : '—')} icon={RefreshCw} tone="orange"/><Stat label="مشکل‌دار" value={(processStats ? processStats.failed + processStats.skipped : (scanSummary?.inaccessible || 0)).toLocaleString('fa-IR')} icon={FileWarning} tone="red"/></div></div>
           <div className="panel activity-panel"><div className="section-title"><div><h2>فعالیت‌های اخیر</h2><p>رویدادهای پردازش به‌ترتیب زمان</p></div><button className="pause-display" onClick={()=>setDisplayPaused(p=>({...p,activity:!p.activity}))}>{displayPaused.activity?<Play size={14}/>:<Pause size={14}/>} {displayPaused.activity?'ادامه نمایش':'توقف نمایش'}</button></div>{displayPaused.activity?<div className="paused-message">نمایش فعالیت‌ها متوقف است؛ فشرده‌سازی مستقل ادامه دارد.</div>:activityItems.length ? <div className="activity-empty">{activityItems.slice(0,8).map(item=><div key={item.key} className="activity-row"><div className="activity-dot"/><span>{item.event==='imageStarted'?'شروع':item.event==='imageCompleted'?'تکمیل':item.event==='imageSkipped'?'رد شد':'خطا'}: {item.fileName}</span></div>)}</div> : <div className="activity-empty"><div className="activity-dot"/><span>هنوز فعالیتی ثبت نشده است.</span></div>}</div>
           <div className="engine-card"><div className="engine-card-icon"><MonitorDown size={20}/></div><div><b>{engineStatus.connected ? 'موتور Rust شناسایی شد' : 'موتور Rust متصل نیست'}</b><span>{processing ? 'فشرده‌سازی در حال اجراست.' : scanSummary ? `آخرین دسته: ${scanSummary.total.toLocaleString('fa-IR')} تصویر · شناسه ${scanSummary.jobId}` : 'موتور Rust برای اسکن و فشرده‌سازی آماده است.'}</span></div></div>
         </aside>
       </div>}
 
-      {page === 'settings' && <div className="page-content"><div className="panel"><div className="section-title"><div><h2>تنظیمات پیشرفته</h2><p>تنظیمات این صفحه هنگام شروع دسته به موتور Rust ارسال می‌شوند. در این نسخه فقط یک پردازشگر ترتیبی فعال است.</p></div></div><div className="settings-form-grid"><Field label="کیفیت (۰ تا ۱۰۰)"><div className="number-range"><input type="number" min="0" max="100" value={settings.quality} onChange={e=>update('quality',Math.max(0,Math.min(100,Number(e.target.value))))}/><input type="range" min="0" max="100" value={settings.quality} onChange={e=>update('quality',Number(e.target.value))}/></div></Field><Field label="فرمت خروجی"><select value={settings.outputFormat} onChange={e=>update('outputFormat',e.target.value)}><option value="original">حفظ فرمت اصلی</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option><option value="tiff">TIFF</option></select></Field><Field label="تعداد پردازش هم‌زمان"><select value={settings.concurrency} onChange={e=>update('concurrency',Number(e.target.value))}><option value="1">۱</option><option value="2">۲</option><option value="3">۳</option><option value="4">۴</option></select></Field><Field label="حالت تغییر اندازه"><select value={settings.resizeMode} onChange={e=>update('resizeMode',e.target.value)}><option value="original">اندازه اصلی</option><option value="dimensions">ابعاد دلخواه</option><option value="percentage">درصد</option><option value="short">ضلع کوتاه</option><option value="long">ضلع بلند</option><option value="width">عرض</option><option value="height">ارتفاع</option></select></Field></div>
+      {page === 'settings' && <div className="page-content"><div className="panel"><div className="section-title"><div><h2>تنظیمات پیشرفته</h2><p>تنظیمات این صفحه هنگام شروع دسته به موتور Rust ارسال می‌شوند. در این نسخه فقط یک پردازشگر ترتیبی فعال است.</p></div></div><div className="settings-form-grid"><Field label="کیفیت (۰ تا ۱۰۰)"><div className="number-range"><input type="number" min="0" max="100" value={settings.quality} onChange={e=>update('quality',Math.max(0,Math.min(100,Number(e.target.value))))}/><input type="range" min="0" max="100" value={settings.quality} onChange={e=>update('quality',Number(e.target.value))}/></div></Field><Field label="فرمت خروجی"><select value={settings.outputFormat} onChange={e=>update('outputFormat',e.target.value)}><option value="original">حفظ فرمت اصلی</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option><option value="tiff">TIFF</option></select></Field><Field label="تعداد پردازش هم‌زمان"><select value={settings.concurrency} onChange={e=>update('concurrency',Number(e.target.value))}><option value="1">۱ (ترتیبی و ایمن)</option></select></Field><Field label="حالت تغییر اندازه"><select value={settings.resizeMode} onChange={e=>update('resizeMode',e.target.value)}><option value="original">اندازه اصلی</option><option value="dimensions">ابعاد دلخواه</option><option value="percentage">درصد</option><option value="short">ضلع کوتاه</option><option value="long">ضلع بلند</option><option value="width">عرض</option><option value="height">ارتفاع</option></select></Field></div>
           {settings.resizeMode==='dimensions' && <div className="settings-form-grid two"><Field label="عرض (px)"><input type="number" min="1" value={settings.width} onChange={e=>update('width',Number(e.target.value))}/></Field><Field label="ارتفاع (px)"><input type="number" min="1" value={settings.height} onChange={e=>update('height',Number(e.target.value))}/></Field></div>}
           {settings.resizeMode==='percentage' && <Field label="درصد اندازه"><input type="number" min="1" value={settings.percentage} onChange={e=>update('percentage',Number(e.target.value))}/></Field>}
           <div className="settings-form-grid two">
@@ -186,7 +201,7 @@ export default function App() {
       <footer className="footer"><span>Caesium Bulk Manager</span><span>موتور Rust · اسکن SQLite و فشرده‌سازی ترتیبی فعال</span></footer>
     </main>
 
-    {showStartOptions && <div className="modal-backdrop"><div className="modal"><div className="modal-title"><div className="modal-icon"><Play size={20}/></div><div><h2>آماده‌سازی دسته جدید</h2><p>سیاست‌های این دسته را پیش از شروع انتخاب کن.</p></div></div><div className="modal-section"><b>رفتار با تصاویر موجود در سابقه</b><label className="modal-option"><input type="radio" name="folderchoice" value="continue" checked={folderChoice==='continue'} onChange={()=>setFolderChoice('continue')}/> ادامه موارد باقی‌مانده</label><label className="modal-option"><input type="radio" name="folderchoice" value="restart" checked={folderChoice==='restart'} onChange={()=>setFolderChoice('restart')}/> فشرده‌سازی از ابتدا</label></div><div className="modal-section"><b>با فایل‌های تکراری چگونه رفتار شود؟</b><label className="modal-option"><input type="radio" name="duplicate" checked={duplicateChoice==='skip'} onChange={()=>setDuplicateChoice('skip')}/> رد کردن فایل تکراری</label><label className="modal-option"><input type="radio" name="duplicate" checked={duplicateChoice==='replace'} onChange={()=>setDuplicateChoice('replace')}/> جایگزینی فایل موجود (پس از آماده‌شدن مسیر امن)</label></div><div className="modal-actions"><button className="button secondary" onClick={()=>setShowStartOptions(false)}>انصراف</button><button className="button primary" onClick={confirmStart}>تأیید تنظیمات</button></div></div></div>}
+    {showStartOptions && <div className="modal-backdrop"><div className="modal"><div className="modal-title"><div className="modal-icon"><Play size={20}/></div><div><h2>آماده‌سازی دسته جدید</h2><p>سیاست‌های این دسته را پیش از شروع انتخاب کن.</p></div></div><div className="modal-section"><b>رفتار با تصاویر موجود در سابقه</b><label className="modal-option"><input type="radio" name="folderchoice" value="continue" checked={folderChoice==='continue'} onChange={()=>setFolderChoice('continue')}/> ادامه موارد باقی‌مانده</label><label className="modal-option"><input type="radio" name="folderchoice" value="restart" checked={folderChoice==='restart'} onChange={()=>setFolderChoice('restart')}/> فشرده‌سازی از ابتدا</label></div><div className="modal-actions"><button className="button secondary" onClick={()=>setShowStartOptions(false)}>انصراف</button><button className="button primary" onClick={confirmStart}>تأیید تنظیمات</button></div></div></div>}
     {notice && <div className="toast"><Info size={17}/>{notice}<button onClick={()=>setNotice('')}>متوجه شدم</button></div>}
   </div>;
 }

@@ -6,6 +6,7 @@ const { promisify } = require('node:util');
 const execFileAsync = promisify(execFile);
 
 let mainWindow;
+let activeEngineChild = null;
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -46,6 +47,14 @@ app.whenReady().then(() => {
     const exists = fs.existsSync(executable);
     return { connected: exists, executable, message: exists ? 'موتور Rust آماده است.' : 'ابتدا موتور Rust را با cargo build --release بسازید.' };
   });
+  ipcMain.handle('engine:command', (_event, command) => {
+    if (!['pause', 'resume', 'stop'].includes(command)) throw new Error('فرمان موتور معتبر نیست.');
+    if (!activeEngineChild || activeEngineChild.killed || !activeEngineChild.stdin.writable) {
+      throw new Error('پردازشی برای کنترل وجود ندارد.');
+    }
+    activeEngineChild.stdin.write(command + '\n');
+    return { ok: true, command };
+  });
   ipcMain.handle('engine:scan', async (_event, rootFolder) => {
     if (typeof rootFolder !== 'string' || !rootFolder.trim()) throw new Error('پوشه ورودی معتبر نیست.');
     const executable = path.join(__dirname, '..', 'engine', 'target', 'release', 'caesium-bulk-engine.exe');
@@ -72,11 +81,14 @@ app.whenReady().then(() => {
       String(Boolean(settings.jpegPreserveIcc)), String(settings.pngQuality ?? 30),
       String(settings.pngOptimizationLevel ?? 6), String(settings.webpQuality ?? 60)
     ];
+    if (activeEngineChild) throw new Error('یک پردازش در حال اجراست.');
     return await new Promise((resolve, reject) => {
-      const child = spawn(executable, args, { windowsHide: true });
+      const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      activeEngineChild = child;
       let stdoutBuffer = '';
       let stderr = '';
       let engineError = '';
+      let terminalEvent = null;
       child.stdout.setEncoding('utf8');
       child.stderr.setEncoding('utf8');
       child.stdout.on('data', chunk => {
@@ -88,21 +100,24 @@ app.whenReady().then(() => {
           try {
             const event = JSON.parse(line);
             if (event.event === 'error') engineError = event.message || 'خطای موتور فشرده‌سازی';
+            if (event.event === 'completed' || event.event === 'stopped') terminalEvent = event.event;
             mainWindow?.webContents.send('engine:event', event);
           } catch { /* ignore non-JSON diagnostic lines */ }
         }
       });
       child.stderr.on('data', chunk => { stderr += chunk; });
-      child.on('error', error => reject(error));
+      child.on('error', error => { if (activeEngineChild === child) activeEngineChild = null; reject(error); });
       child.on('close', code => {
+        if (activeEngineChild === child) activeEngineChild = null;
         if (stdoutBuffer.trim()) {
           try {
             const event = JSON.parse(stdoutBuffer);
             if (event.event === 'error') engineError = event.message || 'خطای موتور فشرده‌سازی';
+            if (event.event === 'completed' || event.event === 'stopped') terminalEvent = event.event;
             mainWindow?.webContents.send('engine:event', event);
           } catch {}
         }
-        if (code === 0) resolve({ ok: true });
+        if (code === 0) resolve({ ok: true, outcome: terminalEvent });
         else reject(new Error(engineError || stderr.trim() || `موتور با کد ${code} متوقف شد.`));
       });
     });

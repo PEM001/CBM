@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('caesiumApp', {
   getEngineStatus: () => ipcRenderer.invoke('engine:status'),
   scanFolder: (rootFolder) => ipcRenderer.invoke('engine:scan', rootFolder),
   processJob: (jobId, settings) => ipcRenderer.invoke('engine:process', jobId, settings),
+  sendEngineCommand: (command) => ipcRenderer.invoke('engine:command', command),
   onEngineEvent: (callback) => {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on('engine:event', listener);
