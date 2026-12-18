@@ -52,7 +52,7 @@ app.whenReady().then(() => {
     if (!activeEngineChild || activeEngineChild.killed || !activeEngineChild.stdin.writable) {
       throw new Error('پردازشی برای کنترل وجود ندارد.');
     }
-    activeEngineChild.stdin.write(command + '\\n');
+    activeEngineChild.stdin.write(command + '\n');
     return { ok: true, command };
   });
   ipcMain.handle('engine:scan', async (_event, rootFolder) => {
