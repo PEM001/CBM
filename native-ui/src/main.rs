@@ -238,6 +238,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.on_select_folder(move || {
         let Some(window) = weak.upgrade() else { return; };
         window.set_scan_enabled(false);
+        window.set_job_ready(false);
         window.set_status_message(tr(&messages_for_scan, "status_selecting").into());
         let weak = weak.clone();
         let messages = messages_for_scan.clone();
@@ -263,6 +264,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     window.set_job_ready(true);
                                     window.set_processing_running(false);
                                     window.set_processing_paused(false);
+                                    window.set_progress_fraction(0.0);
+                                    window.set_tr_image_count(tr(&messages, "image_count")
+                                        .replace("{processed}", "0")
+                                        .replace("{total}", &count.to_string()).into());
                                 }
                             });
                             tr(&messages, "status_scan_done").replace("{count}", &count.to_string())
@@ -300,6 +305,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             window.set_processing_running(true);
             window.set_processing_paused(false);
             window.set_job_ready(false);
+            window.set_scan_enabled(false);
             window.set_status_message(tr(&start_messages, "processing_started").into());
         }
 
@@ -318,7 +324,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             .replace("{skipped}", &stats.skipped.to_string())
                             .replace("{failed}", &stats.failed.to_string());
                         let _ = slint::invoke_from_event_loop(move || {
-                            if let Some(window) = weak.upgrade() { window.set_status_message(status.into()); }
+                            if let Some(window) = weak.upgrade() {
+                                let fraction = if stats.total == 0 { 0.0 } else { stats.processed as f32 / stats.total as f32 };
+                                window.set_progress_fraction(fraction.clamp(0.0, 1.0));
+                                window.set_tr_image_count(tr(&messages, "image_count")
+                                    .replace("{processed}", &stats.processed.to_string())
+                                    .replace("{total}", &stats.total.to_string()).into());
+                                window.set_status_message(status.into());
+                            }
                         });
                     }
                     EngineEvent::ImageStarted { file_name, .. } => {
@@ -344,6 +357,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 window.set_processing_running(false);
                                 window.set_processing_paused(false);
                                 window.set_job_ready(true);
+                                window.set_scan_enabled(true);
                                 window.set_status_message(status.into());
                             }
                         });
@@ -355,6 +369,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 window.set_processing_running(false);
                                 window.set_processing_paused(false);
                                 window.set_job_ready(false);
+                                window.set_scan_enabled(true);
                                 window.set_status_message(status.into());
                             }
                         });
@@ -384,6 +399,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         window.set_processing_running(false);
                         window.set_processing_paused(false);
                         window.set_job_ready(true);
+                        window.set_scan_enabled(true);
                         window.set_status_message(status.into());
                     }
                 });
