@@ -15,7 +15,7 @@
   "processing_status": "Processing status",
   "image_count": "{processed} / {total} images",
   "migration_title": "Interface migration in progress",
-  "migration_desc": "Folder selection and scanning now use the Rust library and SQLite database directly. Compression queue integration will be added next.",
+  "migration_desc": "Folder scanning and compression now run through the Rust engine on background workers. Start, pause, resume, stop, and live progress are connected; advanced compression settings and remaining workflows are still being migrated.",
   "app_settings": "Application settings",
   "scale_title": "Interface scale",
   "scale_desc": "Changes the size of all application elements. The default is 100%.",
