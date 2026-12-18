@@ -253,6 +253,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         Ok((count, inaccessible, job_id)) => {
                             if let Ok(mut active) = job_for_scan.lock() { *active = Some((folder.clone(), job_id)); }
                             let weak_for_update = weak.clone();
+                            let count_label = tr(&messages, "image_count")
+                                .replace("{processed}", "0")
+                                .replace("{total}", &count.to_string());
                             let summary = tr(&messages, "summary_scan_done")
                                 .replace("{count}", &count.to_string())
                                 .replace("{inaccessible}", &inaccessible.to_string())
@@ -265,9 +268,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     window.set_processing_running(false);
                                     window.set_processing_paused(false);
                                     window.set_progress_fraction(0.0);
-                                    window.set_tr_image_count(tr(&messages, "image_count")
-                                        .replace("{processed}", "0")
-                                        .replace("{total}", &count.to_string()).into());
+                                    window.set_tr_image_count(count_label.into());
                                 }
                             });
                             tr(&messages, "status_scan_done").replace("{count}", &count.to_string())
