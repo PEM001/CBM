@@ -59,7 +59,7 @@ export default function App() {
 
   const update = (key, value) => setSettings(old => ({ ...old, [key]: value }));
   const sendEngineCommand = async (command) => {
-    try { await window.caesiumApp?.sendEngineCommand?.(command); }
+    try { await window.caesiumApp?.sendEngineCommand?.(command); if (command === 'resume') setEnginePaused(false); }
     catch (error) { setNotice(error?.message || 'ارسال فرمان به موتور ناموفق بود.'); }
   };
   const chooseFolder = async (which) => {
