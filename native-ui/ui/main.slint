@@ -1,4 +1,4 @@
-import { Button, ComboBox, ScrollView } from "std-widgets.slint";
+import { Button, CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
 
 export component MainWindow inherits Window {
     title: "Caesium Bulk Manager";
@@ -48,6 +48,38 @@ export component MainWindow inherits Window {
     in-out property <string> quality-message: "";
     in-out property <string> tr_quality_title: "";
     in-out property <string> tr_quality_desc: "";
+    in-out property <int> format-index: 0;
+    in-out property <int> resize-index: 0;
+    in-out property <int> subsampling-index: 0;
+    in-out property <int> png-quality-index: 3;
+    in-out property <int> png-optimization-index: 6;
+    in-out property <int> webp-quality-index: 6;
+    in-out property <int> output-mode-index: 0;
+    in-out property <bool> keep-metadata: false;
+    in-out property <bool> jpeg-progressive: true;
+    in-out property <bool> jpeg-preserve-icc: false;
+    in-out property <bool> skip-if-larger: true;
+    in-out property <bool> prevent-enlargement: true;
+    in-out property <bool> keep-aspect: false;
+    in-out property <string> output-folder: "";
+    in-out property <string> tr_engine_settings: "";
+    in-out property <string> tr_output_settings: "";
+    in-out property <string> tr_format: "";
+    in-out property <string> tr_resize: "";
+    in-out property <string> tr_jpeg: "";
+    in-out property <string> tr_png: "";
+    in-out property <string> tr_webp: "";
+    in-out property <string> tr_metadata: "";
+    in-out property <string> tr_progressive: "";
+    in-out property <string> tr_icc: "";
+    in-out property <string> tr_skip_larger: "";
+    in-out property <string> tr_prevent_enlargement: "";
+    in-out property <string> tr_keep_aspect: "";
+    in-out property <string> tr_output_mode: "";
+    in-out property <string> tr_output_folder: "";
+    in-out property <string> tr_save_settings: "";
+    in-out property <string> settings-message: "";
+
     in-out property <string> selected-folder: root.tr_folder_empty;
     in-out property <string> scan-summary: root.tr_queue_empty;
     in-out property <bool> scan-enabled: true;
@@ -62,6 +94,8 @@ export component MainWindow inherits Window {
     callback select-folder();
     callback save-scale(int);
     callback save-quality(int);
+    callback save-engine-settings(int, int, int, int, int, int, int, bool, bool, bool, bool, bool, bool);
+    callback select-output-folder();
     callback restart-app();
     callback save-language(int);
     callback start-processing();
@@ -357,6 +391,55 @@ export component MainWindow inherits Window {
                             }
                         }
 
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text { text: root.tr_engine_settings; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.tr_format; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["Original", "JPEG", "PNG", "WebP", "TIFF"]; current-index <=> root.format-index; }
+                                Text { text: root.tr_resize; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["Original size", "Percentage (100%)"]; current-index <=> root.resize-index; }
+                                Text { text: root.tr_jpeg; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["Auto", "4:4:4", "4:2:2", "4:2:0", "4:1:1"]; current-index <=> root.subsampling-index; }
+                                Text { text: root.tr_png; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                HorizontalLayout {
+                                    Text { text: "PNG quality"; vertical-alignment: center; }
+                                    ComboBox { model: ["0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"]; current-index <=> root.png-quality-index; }
+                                    Text { text: "Optimization"; vertical-alignment: center; }
+                                    ComboBox { model: ["0", "1", "2", "3", "4", "5", "6"]; current-index <=> root.png-optimization-index; }
+                                }
+                                Text { text: root.tr_webp; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"]; current-index <=> root.webp-quality-index; }
+                                CheckBox { text: root.tr_metadata; checked <=> root.keep-metadata; }
+                                CheckBox { text: root.tr_progressive; checked <=> root.jpeg-progressive; }
+                                CheckBox { text: root.tr_icc; checked <=> root.jpeg-preserve-icc; }
+                                CheckBox { text: root.tr_skip_larger; checked <=> root.skip-if-larger; }
+                                CheckBox { text: root.tr_prevent_enlargement; checked <=> root.prevent-enlargement; }
+                                CheckBox { text: root.tr_keep_aspect; checked <=> root.keep-aspect; }
+                            }
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text { text: root.tr_output_settings; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.tr_output_mode; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["Beside original (_compressed)", "Separate output folder"]; current-index <=> root.output-mode-index; }
+                                Button { text: root.tr_output_folder; enabled: root.output-mode-index == 1; clicked => { root.select-output-folder(); } }
+                                Text { text: root.output-folder; color: #667085; font-size: 12px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                                Button { text: root.tr_save_settings; primary: true; clicked => { root.save-engine-settings(root.format-index, root.resize-index, root.subsampling-index, root.png-quality-index, root.png-optimization-index, root.webp-quality-index, root.output-mode-index, root.keep-metadata, root.jpeg-progressive, root.jpeg-preserve-icc, root.skip-if-larger, root.prevent-enlargement, root.keep-aspect); } }
+                                Text { text: root.settings-message; color: #16834a; font-size: 12px; horizontal-alignment: root.is-rtl ? right : left; }
+                            }
+                        }
                         Rectangle {
                             background: #ffffff;
                             border-radius: 12px;
