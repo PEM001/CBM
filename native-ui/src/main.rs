@@ -1,6 +1,6 @@
 use caesium_bulk_engine::database::Database;
 use caesium_bulk_engine::engine::run_job;
-use caesium_bulk_engine::models::{DuplicatePolicy, EngineCommand, EngineEvent, JobSettings, JobStatus, OutputMode};
+use caesium_bulk_engine::models::{EngineCommand, EngineEvent, JobSettings, JobStatus};
 use caesium_bulk_engine::scanner::Scanner;
 use slint::ComponentHandle;
 use serde_json::Value;
@@ -242,6 +242,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         window.set_status_message(tr(&messages_for_scan, "status_selecting").into());
         let weak = weak.clone();
         let messages = messages_for_scan.clone();
+        let job_for_scan = job_for_scan.clone();
         thread::spawn(move || {
             let folder_title = tr(&messages, "folder_title");
             let selected = rfd::FileDialog::new().set_title(&folder_title).pick_folder();
@@ -465,8 +466,8 @@ mod localization_tests {
     #[test]
     fn native_default_compression_settings_never_replace_originals() {
         let settings = JobSettings::default();
-        assert_eq!(settings.output_mode, OutputMode::BesideOriginal);
-        assert_eq!(settings.duplicate_policy, DuplicatePolicy::SkipDuplicate);
+        assert_eq!(settings.output_mode, caesium_bulk_engine::models::OutputMode::BesideOriginal);
+        assert_eq!(settings.duplicate_policy, caesium_bulk_engine::models::DuplicatePolicy::SkipDuplicate);
         assert_eq!(settings.suffix, "_compressed");
         assert_eq!(settings.concurrency, 1);
         assert!(settings.skip_if_larger);
