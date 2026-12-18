@@ -135,7 +135,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let ui = MainWindow::new()?;
     ui.set_scale_index(scale_index as i32);
-    ui.set_language_index(match preference.as_str() { "en" => 1, "fa" => 2, _ => 0 });
+    let mut language_choices = vec!["auto".to_string(), "en".to_string(), "fa".to_string()];
+    let mut language_labels = vec![
+        tr(&strings, "language_auto"),
+        tr(&strings, "language_en"),
+        tr(&strings, "language_fa"),
+    ];
+    if let Ok(entries) = fs::read_dir(app_data_dir().join("locales")) {
+        let mut custom_languages = entries.filter_map(Result::ok)
+            .filter_map(|entry| {
+                let path = entry.path();
+                if path.extension().and_then(|value| value.to_str()) != Some("json") { return None; }
+                path.file_stem().and_then(|value| value.to_str()).map(str::to_ascii_lowercase)
+            }).collect::<Vec<_>>();
+        custom_languages.sort();
+        custom_languages.dedup();
+        for code in custom_languages {
+            if !language_choices.contains(&code) {
+                language_choices.push(code.clone());
+                language_labels.push(code);
+            }
+        }
+    }
+    let language_model = language_labels.into_iter()
+        .map(slint::SharedString::from).collect::<Vec<_>>();
+    ui.set_language_options(slint::ModelRc::new(slint::VecModel::from(language_model)));
+    ui.set_language_index(language_choices.iter().position(|choice| choice == &preference).unwrap_or(0) as i32);
     ui.set_is_rtl(language == "fa");
     ui.set_tr_app_description(tr(&strings, "app_description").into());
     ui.set_tr_native_version(tr(&strings, "native_version").into());
@@ -184,8 +209,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 
     let weak = ui.as_weak();
+    let language_choices_for_save = language_choices.clone();
     ui.on_save_language(move |index| {
-        let choice = match index { 1 => "en", 2 => "fa", _ => "auto" };
+        let choice = language_choices_for_save.get(index as usize).map(String::as_str).unwrap_or("auto");
         if let Some(window) = weak.upgrade() {
             match write_setting("language", choice) {
                 Ok(()) => window.set_language_message("Language preference saved. Restart the application to apply it.".into()),
