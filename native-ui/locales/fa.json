@@ -38,5 +38,17 @@
   "status_scan_error": "اسکن ناموفق بود: {error}",
   "summary_scan_done": "{count} تصویر به صف اضافه شد؛ {inaccessible} مسیر غیرقابل‌دسترسی؛ شناسه کار: {job_id}",
   "scale_current": "مقیاس فعلی: {percent}٪",
-  "scale_error": "ذخیره تنظیمات مقیاس ناموفق بود."
+  "scale_error": "ذخیره تنظیمات مقیاس ناموفق بود.",
+  "start_processing": "شروع فشرده‌سازی",
+  "pause_processing": "مکث",
+  "resume_processing": "ادامه",
+  "stop_processing": "توقف",
+  "processing_started": "فشرده‌سازی شروع شد.",
+  "processing_paused": "فشرده‌سازی متوقف شده است.",
+  "processing_stopped": "فشرده‌سازی متوقف شد.",
+  "processing_completed": "فشرده‌سازی کامل شد.",
+  "processing_error": "خطای پردازش: {error}",
+  "image_started": "در حال پردازش: {name}",
+  "processing_stats": "{processed} از {total} پردازش‌شده · {completed} موفق · {skipped} ردشده · {failed} ناموفق",
+  "processing_not_ready": "ابتدا یک پوشه را اسکن کنید."
 }
