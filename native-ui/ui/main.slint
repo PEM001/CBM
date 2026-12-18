@@ -101,7 +101,7 @@ export component MainWindow inherits Window {
                         text: root.tr_workspace;
                         color: #667085;
                         font-size: 12px;
-                        horizontal-alignment: right;
+                        horizontal-alignment: root.is-rtl ? right : left;
                     }
                     Button {
                         text: root.page == 0 ? root.tr_dashboard : root.tr_settings;
@@ -118,14 +118,14 @@ export component MainWindow inherits Window {
                         text: root.tr_safe_processing;
                         color: #16834a;
                         font-size: 13px;
-                        horizontal-alignment: right;
+                        horizontal-alignment: root.is-rtl ? right : left;
                     }
                     Text {
                         text: root.tr_safe_message;
                         color: #667085;
                         font-size: 11px;
                         wrap: word-wrap;
-                        horizontal-alignment: right;
+                        horizontal-alignment: root.is-rtl ? right : left;
                     }
                 }
             }
@@ -142,7 +142,7 @@ export component MainWindow inherits Window {
                             color: #20242b;
                             font-size: 26px;
                             font-weight: 700;
-                            horizontal-alignment: right;
+                            horizontal-alignment: root.is-rtl ? right : left;
                         }
                         Rectangle {
                             background: #ffffff;
@@ -157,16 +157,18 @@ export component MainWindow inherits Window {
                                     color: #20242b;
                                     font-size: 18px;
                                     font-weight: 600;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                                 Text {
                                     text: root.tr_folder_desc;
                                     color: #667085;
                                     font-size: 13px;
                                     wrap: word-wrap;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
-                                Button { text: root.tr_select_scan; enabled: root.scan-enabled; clicked => { root.select-folder(); } }\n                                Text { text: root.selected-folder; color: #475467; font-size: 12px; wrap: word-wrap; horizontal-alignment: right; }\n                                Text { text: root.scan-summary; color: #2563eb; font-size: 13px; horizontal-alignment: right; }
+                                Button { text: root.tr_select_scan; enabled: root.scan-enabled; clicked => { root.select-folder(); } }
+                                Text { text: root.selected-folder; color: #475467; font-size: 12px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.scan-summary; color: #2563eb; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
                             }
                         }
                         Rectangle {
@@ -182,19 +184,19 @@ export component MainWindow inherits Window {
                                     color: #20242b;
                                     font-size: 18px;
                                     font-weight: 600;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                                 Text {
                                     text: root.status-message;
                                     color: #667085;
                                     font-size: 13px;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                                 Text {
                                     text: root.tr_image_count;
                                     color: #2563eb;
                                     font-size: 15px;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                             }
                         }
@@ -209,14 +211,14 @@ export component MainWindow inherits Window {
                                     color: #1d4ed8;
                                     font-size: 14px;
                                     font-weight: 600;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                                 Text {
                                     text: root.tr_migration_desc;
                                     color: #334155;
                                     font-size: 12px;
                                     wrap: word-wrap;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                             }
                         }
@@ -229,7 +231,7 @@ export component MainWindow inherits Window {
                             color: #20242b;
                             font-size: 26px;
                             font-weight: 700;
-                            horizontal-alignment: right;
+                            horizontal-alignment: root.is-rtl ? right : left;
                         }
                         Rectangle {
                             background: #ffffff;
@@ -244,14 +246,14 @@ export component MainWindow inherits Window {
                                     color: #20242b;
                                     font-size: 18px;
                                     font-weight: 600;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                                 Text {
                                     text: root.tr_scale_desc;
                                     color: #667085;
                                     font-size: 13px;
                                     wrap: word-wrap;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                                 ComboBox {
                                     model: ["۷۵٪", "۸۵٪", "۹۰٪", "۱۰۰٪", "۱۱۰٪", "۱۲۵٪", "۱۵۰٪", "۱۷۵٪", "۲۰۰٪"];
@@ -261,7 +263,7 @@ export component MainWindow inherits Window {
                                     text: root.scale-message;
                                     color: #667085;
                                     font-size: 12px;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                                 HorizontalLayout {
                                     alignment: end;
@@ -279,7 +281,7 @@ export component MainWindow inherits Window {
                                     text: root.tr_restart_hint;
                                     color: #8a5a00;
                                     font-size: 12px;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                             }
                         }
@@ -315,14 +317,14 @@ export component MainWindow inherits Window {
                                     color: #20242b;
                                     font-size: 18px;
                                     font-weight: 600;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                                 Text {
                                     text: "Fluent Design 2 فعال است. سبک ویجت‌ها در زمان ساخت برنامه روی Fluent قفل شده است.";
                                     color: #667085;
                                     font-size: 13px;
                                     wrap: word-wrap;
-                                    horizontal-alignment: right;
+                                    horizontal-alignment: root.is-rtl ? right : left;
                                 }
                             }
                         }
