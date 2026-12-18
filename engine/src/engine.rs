@@ -99,7 +99,12 @@ pub fn run_job(
                     return Ok(());
                 }
             }
-            Err(TryRecvError::Disconnected) => {}
+            Err(TryRecvError::Disconnected) => {
+                // Losing the controller must never make the worker run unattended.
+                database.update_job_status(job_id, JobStatus::Stopped, now_unix())?;
+                send_event(events, EngineEvent::Stopped);
+                return Ok(());
+            }
             Err(TryRecvError::Empty) => {}
         }
 
