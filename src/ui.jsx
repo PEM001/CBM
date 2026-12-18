@@ -34,7 +34,6 @@ export default function App() {
   const [displayPaused, setDisplayPaused] = useState({ progress: false, stats: false, activity: false });
   const [showStartOptions, setShowStartOptions] = useState(false);
   const [folderChoice, setFolderChoice] = useState('continue');
-  const [duplicateChoice, setDuplicateChoice] = useState(settings.duplicatePolicy);
   const [notice, setNotice] = useState('');
   const [scanBusy, setScanBusy] = useState(false);
   const [scanSummary, setScanSummary] = useState(null);
@@ -74,7 +73,7 @@ export default function App() {
   };
   const confirmStart = async () => {
     if (settings.outputMode === 'replace') { setNotice('جایگزینی فایل اصلی هنوز غیرفعال است؛ برای محافظت از اصل تصاویر، «کنار فایل اصلی» یا «پوشه خروجی جداگانه» را انتخاب کن.'); return; }
-    if (duplicateChoice === 'replace') { setNotice('جایگزینی خروجی موجود هنوز فعال نیست؛ فعلاً «رد کردن فایل تکراری» را انتخاب کن.'); return; }
+    if (settings.duplicatePolicy === 'replace') { setNotice('جایگزینی خروجی موجود هنوز فعال نیست؛ گزینه رد کردن فایل موجود را انتخاب کن.'); return; }
     if (settings.concurrency !== 1) { setNotice('در این نسخه پردازش ترتیبی است؛ تعداد پردازش هم‌زمان را روی ۱ قرار بده.'); return; }
     if (settings.outputMode === 'separate' && !outputFolder) { setNotice('ابتدا پوشه خروجی جداگانه را انتخاب کن.'); return; }
 
@@ -112,7 +111,7 @@ export default function App() {
         heightOrPercentage: settings.resizeMode === 'percentage' ? settings.percentage : settings.height,
         preventEnlargement: settings.preventEnlargement,
         keepAspect: settings.keepAspect,
-        duplicatePolicy: duplicateChoice
+        duplicatePolicy: settings.duplicatePolicy
       };
       await window.caesiumApp?.processJob?.(result.jobId, payload);
       setProcessing(false);
@@ -155,7 +154,7 @@ export default function App() {
           </div>
 
           <div className="panel output-panel"><div className="section-title"><div><h2>محل ذخیره خروجی</h2><p>نحوه ذخیره تصاویر فشرده‌شده را انتخاب کن.</p></div></div>
-            <div className="radio-cards">
+            <div className="inline-setting"><Field label="رفتار با فایل خروجی موجود"><select value={settings.duplicatePolicy} onChange={e=>update('duplicatePolicy',e.target.value)}><option value="skip">رد کردن فایل موجود (ایمن)</option><option value="replace">جایگزینی فایل موجود (فعلاً غیرفعال)</option></select></Field></div><div className="radio-cards">
               <label className={settings.outputMode==='beside'?'radio-card selected':''}><input type="radio" name="output" checked={settings.outputMode==='beside'} onChange={()=>update('outputMode','beside')}/><span className="radio-dot"/><div><b>کنار فایل اصلی</b><small>ذخیره در همان پوشه با پسوند دلخواه</small></div></label>
               <label className={settings.outputMode==='separate'?'radio-card selected':''}><input type="radio" name="output" checked={settings.outputMode==='separate'} onChange={()=>update('outputMode','separate')}/><span className="radio-dot"/><div><b>پوشه خروجی جداگانه</b><small>حفظ ساختار پوشه‌ها در مقصد</small></div></label>
               <label className={settings.outputMode==='replace'?'radio-card selected':''}><input type="radio" name="output" checked={settings.outputMode==='replace'} onChange={()=>update('outputMode','replace')}/><span className="radio-dot"/><div><b>جایگزینی فایل اصلی</b><small>با انتخاب روش جایگزینی</small></div></label>
@@ -193,7 +192,7 @@ export default function App() {
       <footer className="footer"><span>Caesium Bulk Manager</span><span>موتور Rust · اسکن SQLite و فشرده‌سازی ترتیبی فعال</span></footer>
     </main>
 
-    {showStartOptions && <div className="modal-backdrop"><div className="modal"><div className="modal-title"><div className="modal-icon"><Play size={20}/></div><div><h2>آماده‌سازی دسته جدید</h2><p>سیاست‌های این دسته را پیش از شروع انتخاب کن.</p></div></div><div className="modal-section"><b>رفتار با تصاویر موجود در سابقه</b><label className="modal-option"><input type="radio" name="folderchoice" value="continue" checked={folderChoice==='continue'} onChange={()=>setFolderChoice('continue')}/> ادامه موارد باقی‌مانده</label><label className="modal-option"><input type="radio" name="folderchoice" value="restart" checked={folderChoice==='restart'} onChange={()=>setFolderChoice('restart')}/> فشرده‌سازی از ابتدا</label></div><div className="modal-section"><b>با فایل‌های تکراری چگونه رفتار شود؟</b><label className="modal-option"><input type="radio" name="duplicate" checked={duplicateChoice==='skip'} onChange={()=>setDuplicateChoice('skip')}/> رد کردن فایل تکراری</label><label className="modal-option"><input type="radio" name="duplicate" checked={duplicateChoice==='replace'} onChange={()=>setDuplicateChoice('replace')}/> جایگزینی فایل موجود (پس از آماده‌شدن مسیر امن)</label></div><div className="modal-actions"><button className="button secondary" onClick={()=>setShowStartOptions(false)}>انصراف</button><button className="button primary" onClick={confirmStart}>تأیید تنظیمات</button></div></div></div>}
+    {showStartOptions && <div className="modal-backdrop"><div className="modal"><div className="modal-title"><div className="modal-icon"><Play size={20}/></div><div><h2>آماده‌سازی دسته جدید</h2><p>سیاست‌های این دسته را پیش از شروع انتخاب کن.</p></div></div><div className="modal-section"><b>رفتار با تصاویر موجود در سابقه</b><label className="modal-option"><input type="radio" name="folderchoice" value="continue" checked={folderChoice==='continue'} onChange={()=>setFolderChoice('continue')}/> ادامه موارد باقی‌مانده</label><label className="modal-option"><input type="radio" name="folderchoice" value="restart" checked={folderChoice==='restart'} onChange={()=>setFolderChoice('restart')}/> فشرده‌سازی از ابتدا</label></div><div className="modal-actions"><button className="button secondary" onClick={()=>setShowStartOptions(false)}>انصراف</button><button className="button primary" onClick={confirmStart}>تأیید تنظیمات</button></div></div></div>}
     {notice && <div className="toast"><Info size={17}/>{notice}<button onClick={()=>setNotice('')}>متوجه شدم</button></div>}
   </div>;
 }
