@@ -33,3 +33,12 @@ jobs:
       - name: Check native Slint UI
         working-directory: native-ui
         run: cargo check
+      - name: Build native Windows executable
+        working-directory: native-ui
+        run: cargo build --release
+      - name: Upload native Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: caesium-bulk-native-windows
+          path: native-ui/target/release/caesium-bulk-native.exe
+          if-no-files-found: error
