@@ -50,5 +50,10 @@
   "processing_error": "Processing error: {error}",
   "image_started": "Processing: {name}",
   "processing_stats": "{processed} / {total} processed · {completed} completed · {skipped} skipped · {failed} failed",
-  "processing_not_ready": "Scan a folder before starting compression."
+  "processing_not_ready": "Scan a folder before starting compression.",
+  "quality_title": "Compression quality",
+  "quality_desc": "Choose a quality level from 50 to 100. Higher values usually preserve more detail and create larger files. The default is 80.",
+  "quality_current": "Selected quality: {quality}",
+  "quality_saved": "Compression quality {quality} saved.",
+  "quality_error": "Could not save compression quality."
 }
