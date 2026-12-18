@@ -27,7 +27,12 @@ function Stat({ label, value, icon: Icon, tone }) {
 export default function App() {
   const [folder, setFolder] = useState('');
   const [outputFolder, setOutputFolder] = useState('');
-  const [settings, setSettings] = useState(initialSettings);
+  const [settings, setSettings] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('cbm-settings-v1');
+      return saved ? { ...initialSettings, ...JSON.parse(saved) } : initialSettings;
+    } catch { return initialSettings; }
+  });
   const [page, setPage] = useState('dashboard');
   const [engineStatus, setEngineStatus] = useState({ connected: false, message: 'اتصال رابط به موتور پردازش هنوز انجام نشده است.' });
   const [version, setVersion] = useState('0.1.0');
@@ -41,6 +46,10 @@ export default function App() {
   const [enginePaused, setEnginePaused] = useState(false);
   const [processStats, setProcessStats] = useState(null);
   const [activityItems, setActivityItems] = useState([]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem('cbm-settings-v1', JSON.stringify(settings)); } catch {}
+  }, [settings]);
 
   useEffect(() => {
     window.caesiumApp?.getVersion?.().then(setVersion).catch(() => {});
