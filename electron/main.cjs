@@ -101,7 +101,6 @@ app.whenReady().then(() => {
             const event = JSON.parse(line);
             if (event.event === 'error') engineError = event.message || 'خطای موتور فشرده‌سازی';
             if (event.event === 'completed' || event.event === 'stopped') terminalEvent = event.event;
-            if (event.event === 'completed' || event.event === 'stopped') terminalEvent = event.event;
             mainWindow?.webContents.send('engine:event', event);
           } catch { /* ignore non-JSON diagnostic lines */ }
         }
@@ -114,6 +113,7 @@ app.whenReady().then(() => {
           try {
             const event = JSON.parse(stdoutBuffer);
             if (event.event === 'error') engineError = event.message || 'خطای موتور فشرده‌سازی';
+            if (event.event === 'completed' || event.event === 'stopped') terminalEvent = event.event;
             mainWindow?.webContents.send('engine:event', event);
           } catch {}
         }
