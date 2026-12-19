@@ -18,7 +18,8 @@ export component MainWindow inherits Window {
     in-out property <string> history-text: "";
     in-out property <string> queue-summary: "";
     in-out property <string> storage-summary: "";
-    in-out property <string> problems-text: "";\n    in-out property <string> problem-filter: "";
+    in-out property <string> problems-text: "";
+    in-out property <string> problem-filter: "";
     in-out property <string> tr_safe_processing: "";
     in-out property <string> tr_safe_message: "";
     in-out property <string> tr_dashboard_title: "";
@@ -114,7 +115,8 @@ export component MainWindow inherits Window {
     callback pause-processing();
     callback resume-processing();
     callback stop-processing();
-    callback refresh-data();\n    callback filter-problems(string);
+    callback refresh-data();
+    callback filter-problems(string);
 
     VerticalLayout {
         spacing: 0px;
