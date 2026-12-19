@@ -167,6 +167,32 @@ fn format_bytes(bytes: u64) -> String {
     format!("{value:.1} {}", UNITS[unit])
 }
 
+fn queue_summary(language: &str) -> String {
+    let Ok(database) = Database::open(&database_path()) else {
+        return if language == "fa" { "خواندن صف پردازش ممکن نیست.".into() } else { "Could not read the processing queue.".into() };
+    };
+    let Ok(jobs) = database.get_recent_jobs(1) else {
+        return if language == "fa" { "خواندن صف پردازش ممکن نیست.".into() } else { "Could not read the processing queue.".into() };
+    };
+    let Some(job) = jobs.first() else {
+        return if language == "fa" { "هنوز کاری در صف ثبت نشده است.".into() } else { "No processing jobs have been queued yet.".into() };
+    };
+    let Ok(stats) = database.get_processing_stats(job.id) else {
+        return if language == "fa" { "جزئیات صف در دسترس نیست.".into() } else { "Queue details are unavailable.".into() };
+    };
+    if language == "fa" {
+        format!(
+            "آخرین صف · کار شماره {} · وضعیت {:?}\n{} تصویر در صف · {} تکمیل‌شده · {} باقی‌مانده · {} ردشده · {} ناموفق",
+            job.id, job.status, stats.total, stats.completed, stats.remaining, stats.skipped, stats.failed
+        )
+    } else {
+        format!(
+            "Latest queue · Job #{} · {:?}\n{} images queued · {} completed · {} remaining · {} skipped · {} failed",
+            job.id, job.status, stats.total, stats.completed, stats.remaining, stats.skipped, stats.failed
+        )
+    }
+}
+
 fn problems_summary() -> String {
     let Ok(database) = Database::open(&database_path()) else { return "No problem report available.".into(); };
     let Ok(problems) = database.get_recent_problems(100, 0) else { return "Could not read problem records.".into(); };
@@ -248,6 +274,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_problems(tr(&strings, "problems").into());
     ui.set_tr_refresh(tr(&strings, "refresh").into());
     ui.set_history_text(history_summary().into());
+    ui.set_queue_summary(queue_summary(&language).into());
     ui.set_problems_text(problems_summary().into());
     ui.set_tr_safe_processing(tr(&strings, "safe_processing").into());
     ui.set_tr_safe_message(tr(&strings, "safe_message").into());
@@ -410,6 +437,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.on_refresh_data(move || {
         if let Some(window) = refresh_weak.upgrade() {
             window.set_history_text(history_summary().into());
+            window.set_queue_summary(queue_summary(&resolve_language()).into());
             window.set_problems_text(problems_summary().into());
         }
     });
