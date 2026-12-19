@@ -196,6 +196,22 @@ impl Database {
         Ok(jobs)
     }
 
+    /// Aggregate completed-image byte counts across all recorded jobs.
+    pub fn get_storage_savings(&self) -> Result<(u64, u64, u64)> {
+        self.connection.query_row(
+            "SELECT
+                COALESCE(SUM(original_size), 0),
+                COALESCE(SUM(compressed_size), 0),
+                COUNT(*)
+             FROM images
+             WHERE status = 'completed'
+               AND original_size IS NOT NULL
+               AND compressed_size IS NOT NULL",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        ).map_err(Into::into)
+    }
+
     pub fn add_image(
         &self,
         job_id: i64,
