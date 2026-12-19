@@ -2,9 +2,13 @@ name: Build validation
 
 on:
   push:
-    branches: ["feature/safe-bulk-engine-v1"]
+    branches: ["feature/safe-bulk-engine-v1", "feature/native-slint-fluent-ui"]
   pull_request:
     branches: ["main"]
+
+concurrency:
+  group: cbm-validation-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   windows-build:
@@ -12,6 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-native-slint
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -30,3 +38,15 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Check native Slint UI
+        working-directory: native-ui
+        run: cargo check
+      - name: Build native Windows executable
+        working-directory: native-ui
+        run: cargo build --release
+      - name: Upload native Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: caesium-bulk-native-windows
+          path: native-ui/target/release/caesium-bulk-native.exe
+          if-no-files-found: error

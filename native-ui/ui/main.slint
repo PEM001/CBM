@@ -1,0 +1,610 @@
+import { Button, CheckBox, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "Caesium Bulk Manager";
+    width: 1180px;
+    height: 780px;
+    background: #f5f6f8;
+
+    in-out property <int> page: 0;
+    in-out property <string> tr_app_description: "";
+    in-out property <string> tr_native_version: "";
+    in-out property <string> tr_workspace: "";
+    in-out property <string> tr_dashboard: "";
+    in-out property <string> tr_settings: "";
+    in-out property <string> tr_history: "";
+    in-out property <string> tr_problems: "";
+    in-out property <string> tr_refresh: "";
+    in-out property <string> history-text: "";
+    in-out property <string> history-filter: "";
+    in-out property <string> queue-summary: "";
+    in-out property <string> storage-summary: "";
+    in-out property <string> problems-text: "";
+    in-out property <string> problem-filter: "";
+    in-out property <string> tr_safe_processing: "";
+    in-out property <string> tr_safe_message: "";
+    in-out property <string> tr_dashboard_title: "";
+    in-out property <string> tr_folder_title: "";
+    in-out property <string> tr_folder_desc: "";
+    in-out property <string> tr_select_scan: "";
+    in-out property <string> tr_folder_empty: "";
+    in-out property <string> tr_queue_empty: "";
+    in-out property <string> tr_processing_status: "";
+    in-out property <string> tr_image_count: "";
+    in-out property <string> tr_migration_title: "";
+    in-out property <string> tr_migration_desc: "";
+    in-out property <string> tr_app_settings: "";
+    in-out property <string> tr_scale_title: "";
+    in-out property <string> tr_scale_desc: "";
+    in-out property <string> tr_save_scale: "";
+    in-out property <string> tr_restart: "";
+    in-out property <string> tr_restart_hint: "";
+    in-out property <string> tr_appearance_title: "";
+    in-out property <string> tr_appearance_desc: "";
+    in-out property <string> tr_language_title: "";
+    in-out property <string> tr_language_desc: "";
+    in-out property <string> tr_language_auto: "";
+    in-out property <string> tr_language_en: "";
+    in-out property <string> tr_language_fa: "";
+    in-out property <bool> is-rtl: false;
+    in-out property <int> language-index: 0;
+    in-out property <[string]> language-options: [];
+    in-out property <string> language-message: "";
+    in-out property <int> scale-index: 3;
+    in-out property <string> status-message: "";
+    in-out property <string> scale-message: "";
+    in-out property <int> quality-index: 4;
+    in-out property <string> quality-message: "";
+    in-out property <string> tr_quality_title: "";
+    in-out property <string> tr_quality_desc: "";
+    in-out property <int> format-index: 0;
+    in-out property <int> resize-index: 0;
+    in-out property <string> suffix: "_compressed";
+    in-out property <string> resize-width: "1920";
+    in-out property <string> resize-height: "1080";
+    in-out property <string> resize-percentage: "100";
+    in-out property <string> resize-edge: "1920";
+    in-out property <int> subsampling-index: 0;
+    in-out property <int> png-quality-index: 3;
+    in-out property <int> png-optimization-index: 6;
+    in-out property <int> webp-quality-index: 6;
+    in-out property <int> output-mode-index: 0;
+    in-out property <bool> keep-metadata: false;
+    in-out property <bool> jpeg-progressive: true;
+    in-out property <bool> jpeg-preserve-icc: false;
+    in-out property <bool> skip-if-larger: true;
+    in-out property <bool> prevent-enlargement: true;
+    in-out property <bool> keep-aspect: false;
+    in-out property <string> output-folder: "";
+    in-out property <string> tr_engine_settings: "";
+    in-out property <string> tr_output_settings: "";
+    in-out property <string> tr_format: "";
+    in-out property <string> tr_resize: "";
+    in-out property <string> tr_jpeg: "";
+    in-out property <string> tr_png: "";
+    in-out property <string> tr_webp: "";
+    in-out property <string> tr_metadata: "";
+    in-out property <string> tr_progressive: "";
+    in-out property <string> tr_icc: "";
+    in-out property <string> tr_skip_larger: "";
+    in-out property <string> tr_prevent_enlargement: "";
+    in-out property <string> tr_keep_aspect: "";
+    in-out property <string> tr_output_mode: "";
+    in-out property <string> tr_output_folder: "";
+    in-out property <string> tr_save_settings: "";
+    in-out property <string> settings-message: "";
+
+    in-out property <string> selected-folder: root.tr_folder_empty;
+    in-out property <string> scan-summary: root.tr_queue_empty;
+    in-out property <bool> scan-enabled: true;
+    in-out property <bool> job-ready: false;
+    in-out property <bool> processing-running: false;
+    in-out property <bool> processing-paused: false;
+    in-out property <float> progress-fraction: 0;
+    in-out property <string> tr_start_processing: "";
+    in-out property <string> tr_pause_processing: "";
+    in-out property <string> tr_resume_processing: "";
+    in-out property <string> tr_stop_processing: "";
+    callback select-folder();
+    callback save-scale(int);
+    callback save-quality(int);
+    callback save-engine-settings(int, int, int, int, int, int, int, bool, bool, bool, bool, bool, bool, string, string, string, string, string);
+    callback select-output-folder();
+    callback restart-app();
+    callback save-language(int);
+    callback start-processing();
+    callback pause-processing();
+    callback resume-processing();
+    callback stop-processing();
+    callback refresh-data();
+    callback filter-problems(string);
+    callback filter-history(string);
+
+    VerticalLayout {
+        spacing: 0px;
+
+        Rectangle {
+            height: 68px;
+            background: #ffffff;
+            border-color: #e4e7ec;
+            border-width: 0px;
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                alignment: center;
+                spacing: 16px;
+                Text {
+                    text: "Caesium";
+                    color: #2563eb;
+                    font-size: 22px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: root.tr_app_description;
+                    color: #20242b;
+                    font-size: 18px;
+                    horizontal-stretch: 1;
+                    horizontal-alignment: root.is-rtl ? right : left;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.tr_native_version;
+                    color: #667085;
+                    font-size: 12px;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 0px;
+
+            Rectangle {
+                width: 220px;
+                background: #ffffff;
+                border-color: #e4e7ec;
+                border-width: 0px;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 8px;
+                    Text {
+                        text: root.tr_workspace;
+                        color: #667085;
+                        font-size: 12px;
+                        horizontal-alignment: root.is-rtl ? right : left;
+                    }
+                    Button {
+                        text: root.page == 0 ? root.tr_dashboard : root.tr_settings;
+                        primary: root.page == 0;
+                        clicked => { root.page = 0; }
+                    }
+                    Button {
+                        text: root.tr_settings;
+                        primary: root.page == 1;
+                        clicked => { root.page = 1; }
+                    }
+                    Button { text: root.tr_history; primary: root.page == 2; clicked => { root.page = 2; root.refresh-data(); } }
+                    Button { text: root.tr_problems; primary: root.page == 3; clicked => { root.page = 3; root.refresh-data(); } }
+                    Rectangle { vertical-stretch: 1; background: transparent; }
+                    Text {
+                        text: root.tr_safe_processing;
+                        color: #16834a;
+                        font-size: 13px;
+                        horizontal-alignment: root.is-rtl ? right : left;
+                    }
+                    Text {
+                        text: root.tr_safe_message;
+                        color: #667085;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                        horizontal-alignment: root.is-rtl ? right : left;
+                    }
+                }
+            }
+
+            ScrollView {
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 18px;
+
+                    if root.page == 0 : VerticalLayout {
+                        spacing: 18px;
+                        Text {
+                            text: root.tr_dashboard;
+                            color: #20242b;
+                            font-size: 26px;
+                            font-weight: 700;
+                            horizontal-alignment: root.is-rtl ? right : left;
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text {
+                                    text: root.tr_folder_title;
+                                    color: #20242b;
+                                    font-size: 18px;
+                                    font-weight: 600;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.tr_folder_desc;
+                                    color: #667085;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Button { text: root.tr_select_scan; enabled: root.scan-enabled; clicked => { root.select-folder(); } }
+                                Text { text: root.selected-folder; color: #475467; font-size: 12px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.scan-summary; color: #2563eb; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                            }
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 18px;
+                                spacing: 8px;
+                                Text {
+                                    text: root.is-rtl ? "وضعیت واقعی صف SQLite" : "Live SQLite queue";
+                                    color: #20242b;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.queue-summary;
+                                    color: #475467;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                            }
+                        }
+                        Rectangle {
+                            background: #ecfdf3;
+                            border-radius: 12px;
+                            border-color: #abefc6;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 18px;
+                                spacing: 8px;
+                                Text {
+                                    text: root.is-rtl ? "صرفه‌جویی واقعی فضای ذخیره‌سازی" : "Actual storage savings";
+                                    color: #067647;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.storage-summary;
+                                    color: #344054;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                            }
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text {
+                                    text: root.tr_processing_status;
+                                    color: #20242b;
+                                    font-size: 18px;
+                                    font-weight: 600;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.status-message;
+                                    color: #667085;
+                                    font-size: 13px;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.tr_image_count;
+                                    color: #2563eb;
+                                    font-size: 15px;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Rectangle {
+                                    height: 8px;
+                                    background: #e4e7ec;
+                                    border-radius: 4px;
+                                    Rectangle {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width * root.progress-fraction;
+                                        height: parent.height;
+                                        background: #2563eb;
+                                        border-radius: 4px;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Button {
+                                        text: root.tr_start_processing;
+                                        primary: true;
+                                        enabled: root.job-ready && !root.processing-running && !root.processing-paused;
+                                        clicked => { root.start-processing(); }
+                                    }
+                                    Button {
+                                        text: root.tr_pause_processing;
+                                        enabled: root.processing-running;
+                                        clicked => { root.pause-processing(); }
+                                    }
+                                    Button {
+                                        text: root.tr_resume_processing;
+                                        enabled: root.processing-paused;
+                                        clicked => { root.resume-processing(); }
+                                    }
+                                    Button {
+                                        text: root.tr_stop_processing;
+                                        enabled: root.processing-running || root.processing-paused;
+                                        clicked => { root.stop-processing(); }
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            background: #eff6ff;
+                            border-radius: 10px;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 6px;
+                                Text {
+                                    text: root.tr_migration_title;
+                                    color: #1d4ed8;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.tr_migration_desc;
+                                    color: #334155;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                            }
+                        }
+                    }
+
+                    if root.page == 2 : VerticalLayout {
+                        spacing: 14px;
+                        Text { text: root.tr_history; color: #20242b; font-size: 26px; font-weight: 700; horizontal-alignment: root.is-rtl ? right : left; }
+                        Rectangle {
+                            background: #ffffff; border-radius: 12px; border-color: #e4e7ec; border-width: 1px;
+                            VerticalLayout { padding: 20px; spacing: 12px;
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    LineEdit { text <=> root.history-filter; edited => { root.filter-history(self.text); } }
+                                    Button { text: root.tr_refresh; clicked => { root.refresh-data(); root.filter-history(root.history-filter); } }
+                                }
+                                Text { text: root.history-text; color: #344054; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                            }
+                        }
+                    }
+
+                    if root.page == 3 : VerticalLayout {
+                        spacing: 14px;
+                        Text { text: root.tr_problems; color: #20242b; font-size: 26px; font-weight: 700; horizontal-alignment: root.is-rtl ? right : left; }
+                        Rectangle {
+                            background: #ffffff; border-radius: 12px; border-color: #e4e7ec; border-width: 1px;
+                            VerticalLayout { padding: 20px; spacing: 12px;
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    LineEdit {
+                                        text <=> root.problem-filter;
+                                        edited => { root.filter-problems(self.text); }
+                                    }
+                                    Button { text: root.tr_refresh; clicked => { root.refresh-data(); root.filter-problems(root.problem-filter); } }
+                                }
+                                Text { text: root.problems-text; color: #344054; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                            }
+                        }
+                    }
+
+                    if root.page == 1 : VerticalLayout {
+                        spacing: 18px;
+                        Text {
+                            text: root.tr_app_settings;
+                            color: #20242b;
+                            font-size: 26px;
+                            font-weight: 700;
+                            horizontal-alignment: root.is-rtl ? right : left;
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 14px;
+                                Text {
+                                    text: root.tr_scale_title;
+                                    color: #20242b;
+                                    font-size: 18px;
+                                    font-weight: 600;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.tr_scale_desc;
+                                    color: #667085;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                ComboBox {
+                                    model: ["75%", "85%", "90%", "100%", "110%", "125%", "150%", "175%", "200%"];
+                                    current-index <=> root.scale-index;
+                                }
+                                Text {
+                                    text: root.scale-message;
+                                    color: #667085;
+                                    font-size: 12px;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                HorizontalLayout {
+                                    alignment: end;
+                                    Button {
+                                        text: root.tr_save_scale;
+                                        primary: true;
+                                        clicked => { root.save-scale(root.scale-index); }
+                                    }
+                                    Button {
+                                        text: root.tr_restart;
+                                        clicked => { root.restart-app(); }
+                                    }
+                                }
+                                Text {
+                                    text: root.tr_restart_hint;
+                                    color: #8a5a00;
+                                    font-size: 12px;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text { text: root.tr_quality_title; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.tr_quality_desc; color: #667085; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["50", "60", "70", "75", "80", "85", "90", "95", "100"]; current-index <=> root.quality-index; }
+                                Text { text: root.quality-message; color: #667085; font-size: 12px; horizontal-alignment: root.is-rtl ? right : left; }
+                                HorizontalLayout { alignment: end; Button { text: root.tr_save_scale; primary: true; clicked => { root.save-quality(root.quality-index); } } }
+                            }
+                        }
+
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text { text: root.tr_engine_settings; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.tr_format; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["Original", "JPEG", "PNG", "WebP", "TIFF"]; current-index <=> root.format-index; }
+                                Text { text: root.tr_resize; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["Original", "Dimensions", "Percentage", "Short edge", "Long edge", "Width", "Height"]; current-index <=> root.resize-index; }
+                                if root.resize-index == 1 : HorizontalLayout {
+                                    Text { text: "Width (px)"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.resize-width; }
+                                    Text { text: "Height (px)"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.resize-height; }
+                                }
+                                if root.resize-index == 2 : HorizontalLayout {
+                                    Text { text: "Scale (%)"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.resize-percentage; }
+                                }
+                                if root.resize-index >= 3 : HorizontalLayout {
+                                    Text { text: "Edge / dimension (px)"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.resize-edge; }
+                                }
+                                Text { text: root.tr_jpeg; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["Auto", "4:4:4", "4:2:2", "4:2:0", "4:1:1"]; current-index <=> root.subsampling-index; }
+                                Text { text: root.tr_png; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                HorizontalLayout {
+                                    Text { text: "PNG quality"; vertical-alignment: center; }
+                                    ComboBox { model: ["0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"]; current-index <=> root.png-quality-index; }
+                                    Text { text: "Optimization"; vertical-alignment: center; }
+                                    ComboBox { model: ["0", "1", "2", "3", "4", "5", "6"]; current-index <=> root.png-optimization-index; }
+                                }
+                                Text { text: root.tr_webp; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"]; current-index <=> root.webp-quality-index; }
+                                CheckBox { text: root.tr_metadata; checked <=> root.keep-metadata; }
+                                CheckBox { text: root.tr_progressive; checked <=> root.jpeg-progressive; }
+                                CheckBox { text: root.tr_icc; checked <=> root.jpeg-preserve-icc; }
+                                CheckBox { text: root.tr_skip_larger; checked <=> root.skip-if-larger; }
+                                CheckBox { text: root.tr_prevent_enlargement; checked <=> root.prevent-enlargement; }
+                                CheckBox { text: root.tr_keep_aspect; checked <=> root.keep-aspect; }
+                            }
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text { text: root.tr_output_settings; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.tr_output_mode; color: #475467; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: ["Beside original", "Separate output folder"]; current-index <=> root.output-mode-index; }
+                                if root.output-mode-index == 0 : HorizontalLayout {
+                                    Text { text: "Output filename suffix"; vertical-alignment: center; }
+                                    LineEdit { text <=> root.suffix; }
+                                }
+                                Button { text: root.tr_output_folder; enabled: root.output-mode-index == 1; clicked => { root.select-output-folder(); } }
+                                Text { text: root.output-folder; color: #667085; font-size: 12px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                                Button { text: root.tr_save_settings; primary: true; clicked => { root.save-engine-settings(root.format-index, root.resize-index, root.subsampling-index, root.png-quality-index, root.png-optimization-index, root.webp-quality-index, root.output-mode-index, root.keep-metadata, root.jpeg-progressive, root.jpeg-preserve-icc, root.skip-if-larger, root.prevent-enlargement, root.keep-aspect, root.suffix, root.resize-width, root.resize-height, root.resize-percentage, root.resize-edge); } }
+                                Text { text: root.settings-message; color: #16834a; font-size: 12px; horizontal-alignment: root.is-rtl ? right : left; }
+                            }
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 12px;
+                                Text { text: root.tr_language_title; color: #20242b; font-size: 18px; font-weight: 600; horizontal-alignment: root.is-rtl ? right : left; }
+                                Text { text: root.tr_language_desc; color: #667085; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
+                                ComboBox { model: root.language-options; current-index <=> root.language-index; }
+                                Text { text: root.language-message; color: #667085; font-size: 12px; horizontal-alignment: root.is-rtl ? right : left; }
+                                HorizontalLayout {
+                                    alignment: end;
+                                    Button { text: root.tr_save_scale; primary: true; clicked => { root.save-language(root.language-index); } }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 8px;
+                                Text {
+                                    text: root.tr_appearance_title;
+                                    color: #20242b;
+                                    font-size: 18px;
+                                    font-weight: 600;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.tr_appearance_desc;
+                                    color: #667085;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

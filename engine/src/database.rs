@@ -171,6 +171,47 @@ impl Database {
         Ok(result)
     }
 
+    pub fn get_recent_jobs(&self, limit: u32) -> Result<Vec<JobRecord>> {
+        let mut statement = self.connection.prepare(
+            "SELECT id, root_folder, status, total_images, processed_images,
+                    completed_images, skipped_images, failed_images, created_at, updated_at
+             FROM jobs ORDER BY id DESC LIMIT ?1"
+        )?;
+        let rows = statement.query_map(params![limit], |row| {
+            Ok(JobRecord {
+                id: row.get(0)?,
+                root_folder: PathBuf::from(row.get::<_, String>(1)?),
+                status: parse_job_status(&row.get::<_, String>(2)?),
+                total_images: row.get(3)?,
+                processed_images: row.get(4)?,
+                completed_images: row.get(5)?,
+                skipped_images: row.get(6)?,
+                failed_images: row.get(7)?,
+                created_at: row.get(8)?,
+                updated_at: row.get(9)?,
+            })
+        })?;
+        let mut jobs = Vec::new();
+        for row in rows { jobs.push(row?); }
+        Ok(jobs)
+    }
+
+    /// Aggregate completed-image byte counts across all recorded jobs.
+    pub fn get_storage_savings(&self) -> Result<(u64, u64, u64)> {
+        self.connection.query_row(
+            "SELECT
+                COALESCE(SUM(original_size), 0),
+                COALESCE(SUM(compressed_size), 0),
+                COUNT(*)
+             FROM images
+             WHERE status = 'completed'
+               AND original_size IS NOT NULL
+               AND compressed_size IS NOT NULL",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        ).map_err(Into::into)
+    }
+
     pub fn add_image(
         &self,
         job_id: i64,
@@ -421,6 +462,29 @@ impl Database {
             problems.push(row?);
         }
 
+        Ok(problems)
+    }
+
+    /// Return the newest problem records across all processing batches.
+    pub fn get_recent_problems(&self, limit: u32, offset: u32) -> Result<Vec<ProblemRecord>> {
+        let mut statement = self.connection.prepare(
+            "SELECT image_id, file_name, full_path, status, reason, timestamp
+             FROM problems
+             ORDER BY timestamp DESC, id DESC
+             LIMIT ?1 OFFSET ?2"
+        )?;
+        let rows = statement.query_map(params![limit, offset], |row| {
+            Ok(ProblemRecord {
+                image_id: row.get(0)?,
+                file_name: row.get(1)?,
+                full_path: PathBuf::from(row.get::<_, String>(2)?),
+                status: parse_image_status(&row.get::<_, String>(3)?),
+                reason: row.get(4)?,
+                timestamp: row.get(5)?,
+            })
+        })?;
+        let mut problems = Vec::new();
+        for row in rows { problems.push(row?); }
         Ok(problems)
     }
 
