@@ -237,10 +237,10 @@ fn problems_summary(filter: &str, language: &str) -> String {
     } else {
         format!("{} matching records ({} recent)", filtered.len(), problems.len())
     };
-    format!("{}\\n\\n{}", heading, filtered.iter().map(|problem| format!(
-        "{}  ·  {:?}\\n{}\\n{}",
+    format!("{}\n\n{}", heading, filtered.iter().map(|problem| format!(
+        "{}  ·  {:?}\n{}\n{}",
         problem.file_name, problem.status, problem.reason, problem.full_path.display()
-    )).collect::<Vec<_>>().join("\\n\\n"))
+    )).collect::<Vec<_>>().join("\n\n"))
 }
 
 fn scan_folder(root: &Path) -> Result<(u64, u64, i64), String> {
