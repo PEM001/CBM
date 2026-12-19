@@ -172,9 +172,9 @@ fn problems_summary() -> String {
     let Ok(problems) = database.get_recent_problems(100, 0) else { return "Could not read problem records.".into(); };
     if problems.is_empty() { return "No problem records have been reported.".into(); }
     problems.iter().map(|problem| format!(
-        "{}  ·  {:?}\\n{}\\n{}",
+        "{}  ·  {:?}\n{}\n{}",
         problem.file_name, problem.status, problem.reason, problem.full_path.display()
-    )).collect::<Vec<_>>().join("\\n\\n")
+    )).collect::<Vec<_>>().join("\n\n")
 }
 
 fn scan_folder(root: &Path) -> Result<(u64, u64, i64), String> {
