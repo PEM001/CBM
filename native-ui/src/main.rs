@@ -209,14 +209,38 @@ fn queue_summary(language: &str) -> String {
     }
 }
 
-fn problems_summary() -> String {
-    let Ok(database) = Database::open(&database_path()) else { return "No problem report available.".into(); };
-    let Ok(problems) = database.get_recent_problems(100, 0) else { return "Could not read problem records.".into(); };
-    if problems.is_empty() { return "No problem records have been reported.".into(); }
-    problems.iter().map(|problem| format!(
-        "{}  ·  {:?}\n{}\n{}",
+fn problems_summary(filter: &str, language: &str) -> String {
+    let Ok(database) = Database::open(&database_path()) else {
+        return if language == "fa" { "گزارش مشکلات در دسترس نیست.".into() } else { "No problem report available.".into() };
+    };
+    let Ok(problems) = database.get_recent_problems(500, 0) else {
+        return if language == "fa" { "خواندن گزارش مشکلات ممکن نیست.".into() } else { "Could not read problem records.".into() };
+    };
+    let needle = filter.trim().to_lowercase();
+    let filtered = problems.iter().filter(|problem| {
+        needle.is_empty()
+            || problem.file_name.to_lowercase().contains(&needle)
+            || problem.reason.to_lowercase().contains(&needle)
+            || problem.full_path.to_string_lossy().to_lowercase().contains(&needle)
+    }).collect::<Vec<_>>();
+    if filtered.is_empty() {
+        return if language == "fa" {
+            if needle.is_empty() { "هیچ تصویر مشکل‌داری ثبت نشده است.".into() } else { "موردی با این عبارت پیدا نشد.".into() }
+        } else if needle.is_empty() {
+            "No problem records have been reported.".into()
+        } else {
+            "No matching problem records were found.".into()
+        };
+    }
+    let heading = if language == "fa" {
+        format!("{} مورد از {} مورد اخیر", filtered.len(), problems.len())
+    } else {
+        format!("{} matching records ({} recent)", filtered.len(), problems.len())
+    };
+    format!("{}\\n\\n{}", heading, filtered.iter().map(|problem| format!(
+        "{}  ·  {:?}\\n{}\\n{}",
         problem.file_name, problem.status, problem.reason, problem.full_path.display()
-    )).collect::<Vec<_>>().join("\n\n")
+    )).collect::<Vec<_>>().join("\\n\\n"))
 }
 
 fn scan_folder(root: &Path) -> Result<(u64, u64, i64), String> {
@@ -292,7 +316,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_history_text(history_summary().into());
     ui.set_queue_summary(queue_summary(&language).into());
     ui.set_storage_summary(storage_summary(&language).into());
-    ui.set_problems_text(problems_summary().into());
+    ui.set_problems_text(problems_summary("", &language).into());
     ui.set_tr_safe_processing(tr(&strings, "safe_processing").into());
     ui.set_tr_safe_message(tr(&strings, "safe_message").into());
     ui.set_tr_dashboard_title(tr(&strings, "dashboard_title").into());
@@ -456,7 +480,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             window.set_history_text(history_summary().into());
             window.set_queue_summary(queue_summary(&resolve_language()).into());
             window.set_storage_summary(storage_summary(&resolve_language()).into());
-            window.set_problems_text(problems_summary().into());
+            window.set_problems_text(problems_summary("", &resolve_language()).into());
+        }
+    });
+
+    let filter_weak = ui.as_weak();
+    ui.on_filter_problems(move |filter| {
+        if let Some(window) = filter_weak.upgrade() {
+            let language = resolve_language();
+            window.set_problems_text(problems_summary(&filter, &language).into());
         }
     });
 
