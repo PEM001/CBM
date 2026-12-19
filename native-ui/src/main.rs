@@ -169,14 +169,12 @@ fn format_bytes(bytes: u64) -> String {
 
 fn problems_summary() -> String {
     let Ok(database) = Database::open(&database_path()) else { return "No problem report available.".into(); };
-    let Ok(jobs) = database.get_recent_jobs(1) else { return "Could not read problem report.".into(); };
-    let Some(job) = jobs.first() else { return "No processing batch has been recorded yet.".into(); };
-    let Ok(problems) = database.get_problems(job.id, 100, 0) else { return "Could not read problem records.".into(); };
-    if problems.is_empty() { return format!("No problem records in the latest batch (#{}) .", job.id); }
+    let Ok(problems) = database.get_recent_problems(100, 0) else { return "Could not read problem records.".into(); };
+    if problems.is_empty() { return "No problem records have been reported.".into(); }
     problems.iter().map(|problem| format!(
-        "{}  ·  {:?}\n{}\n{}",
+        "{}  ·  {:?}\\n{}\\n{}",
         problem.file_name, problem.status, problem.reason, problem.full_path.display()
-    )).collect::<Vec<_>>().join("\n\n")
+    )).collect::<Vec<_>>().join("\\n\\n")
 }
 
 fn scan_folder(root: &Path) -> Result<(u64, u64, i64), String> {
