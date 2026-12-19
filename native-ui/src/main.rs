@@ -555,6 +555,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             .replace("{completed}", &stats.completed.to_string())
                             .replace("{skipped}", &stats.skipped.to_string())
                             .replace("{failed}", &stats.failed.to_string());
+                        let language = resolve_language();
+                        let queue = queue_summary(&language);
+                        let storage = storage_summary(&language);
+                        let history = history_summary();
                         let _ = slint::invoke_from_event_loop(move || {
                             if let Some(window) = weak.upgrade() {
                                 let fraction = if stats.total == 0 { 0.0 } else { stats.processed as f32 / stats.total as f32 };
@@ -563,6 +567,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     .replace("{processed}", &stats.processed.to_string())
                                     .replace("{total}", &stats.total.to_string()).into());
                                 window.set_status_message(status.into());
+                                window.set_queue_summary(queue.into());
+                                window.set_storage_summary(storage.into());
+                                window.set_history_text(history.into());
                             }
                         });
                     }
