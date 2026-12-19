@@ -18,7 +18,7 @@ export component MainWindow inherits Window {
     in-out property <string> history-text: "";
     in-out property <string> queue-summary: "";
     in-out property <string> storage-summary: "";
-    in-out property <string> problems-text: "";
+    in-out property <string> problems-text: "";\n    in-out property <string> problem-filter: "";
     in-out property <string> tr_safe_processing: "";
     in-out property <string> tr_safe_message: "";
     in-out property <string> tr_dashboard_title: "";
@@ -114,7 +114,7 @@ export component MainWindow inherits Window {
     callback pause-processing();
     callback resume-processing();
     callback stop-processing();
-    callback refresh-data();
+    callback refresh-data();\n    callback filter-problems(string);
 
     VerticalLayout {
         spacing: 0px;
@@ -394,7 +394,14 @@ export component MainWindow inherits Window {
                         Rectangle {
                             background: #ffffff; border-radius: 12px; border-color: #e4e7ec; border-width: 1px;
                             VerticalLayout { padding: 20px; spacing: 12px;
-                                HorizontalLayout { alignment: end; Button { text: root.tr_refresh; clicked => { root.refresh-data(); } } }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    LineEdit {
+                                        text <=> root.problem-filter;
+                                        edited => { root.filter-problems(self.text); }
+                                    }
+                                    Button { text: root.tr_refresh; clicked => { root.refresh-data(); root.filter-problems(root.problem-filter); } }
+                                }
                                 Text { text: root.problems-text; color: #344054; font-size: 13px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
                             }
                         }
