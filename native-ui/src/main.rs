@@ -136,11 +136,35 @@ fn history_summary() -> String {
     let Ok(database) = Database::open(&database_path()) else { return "No history available yet.".into(); };
     let Ok(jobs) = database.get_recent_jobs(30) else { return "Could not read processing history.".into(); };
     if jobs.is_empty() { return "No processing batches have been recorded yet.".into(); }
-    jobs.iter().map(|job| format!(
-        "#{}  ·  {:?}  ·  {} images ({} completed, {} skipped, {} failed)\n{}",
+    let savings_summary = match database.get_storage_savings() {
+        Ok((original, compressed, completed)) => {
+            let saved = original.saturating_sub(compressed);
+            let percent = if original == 0 { 0.0 } else { saved as f64 * 100.0 / original as f64 };
+            format!(
+                "All-time storage summary: {completed} completed images · {} original · {} output · {} saved ({percent:.1}%)",
+                format_bytes(original),
+                format_bytes(compressed),
+                format_bytes(saved),
+            )
+        }
+        Err(_) => "Storage summary is currently unavailable.".into(),
+    };
+    format!("{}\\n\\n{}", savings_summary, jobs.iter().map(|job| format!(
+        "#{}  ·  {:?}  ·  {} images ({} completed, {} skipped, {} failed)\\n{}",
         job.id, job.status, job.total_images, job.completed_images,
         job.skipped_images, job.failed_images, job.root_folder.display()
-    )).collect::<Vec<_>>().join("\n\n")
+    )).collect::<Vec<_>>().join("\\n\\n"))
+}
+
+fn format_bytes(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
+    let mut value = bytes as f64;
+    let mut unit = 0usize;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    format!("{value:.1} {}", UNITS[unit])
 }
 
 fn problems_summary() -> String {
