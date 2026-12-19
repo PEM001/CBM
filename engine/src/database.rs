@@ -465,6 +465,29 @@ impl Database {
         Ok(problems)
     }
 
+    /// Return the newest problem records across all processing batches.
+    pub fn get_recent_problems(&self, limit: u32, offset: u32) -> Result<Vec<ProblemRecord>> {
+        let mut statement = self.connection.prepare(
+            "SELECT image_id, file_name, full_path, status, reason, timestamp
+             FROM problems
+             ORDER BY timestamp DESC, id DESC
+             LIMIT ?1 OFFSET ?2"
+        )?;
+        let rows = statement.query_map(params![limit, offset], |row| {
+            Ok(ProblemRecord {
+                image_id: row.get(0)?,
+                file_name: row.get(1)?,
+                full_path: PathBuf::from(row.get::<_, String>(2)?),
+                status: parse_image_status(&row.get::<_, String>(3)?),
+                reason: row.get(4)?,
+                timestamp: row.get(5)?,
+            })
+        })?;
+        let mut problems = Vec::new();
+        for row in rows { problems.push(row?); }
+        Ok(problems)
+    }
+
     // ثبت عملیات قبل از ایجاد یا نصب خروجی
     pub fn begin_operation(
         &self,
