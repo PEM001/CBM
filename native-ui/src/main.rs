@@ -155,18 +155,18 @@ fn history_summary(filter: &str) -> String {
         Err(_) => "Storage summary is currently unavailable.".into(),
     };
     if filtered.is_empty() {
-        return format!("{savings_summary}\\n\\nNo matching processing batches were found.");
+        return format!("{savings_summary}\n\nNo matching processing batches were found.");
     }
     let heading = if needle.is_empty() {
         format!("Showing {} recent batches", filtered.len())
     } else {
         format!("{} matching batches ({} recent)", filtered.len(), jobs.len())
     };
-    format!("{}\\n{}\\n\\n{}", savings_summary, heading, filtered.iter().map(|job| format!(
-        "#{}  ·  {:?}  ·  {} images ({} completed, {} skipped, {} failed)\\n{}",
+    format!("{}\n{}\n\n{}", savings_summary, heading, filtered.iter().map(|job| format!(
+        "#{}  ·  {:?}  ·  {} images ({} completed, {} skipped, {} failed)\n{}",
         job.id, job.status, job.total_images, job.completed_images,
         job.skipped_images, job.failed_images, job.root_folder.display()
-    )).collect::<Vec<_>>().join("\\n\\n"))
+    )).collect::<Vec<_>>().join("\n\n"))
 }
 
 fn format_bytes(bytes: u64) -> String {
