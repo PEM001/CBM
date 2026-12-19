@@ -17,6 +17,7 @@ export component MainWindow inherits Window {
     in-out property <string> tr_refresh: "";
     in-out property <string> history-text: "";
     in-out property <string> queue-summary: "";
+    in-out property <string> storage-summary: "";
     in-out property <string> problems-text: "";
     in-out property <string> tr_safe_processing: "";
     in-out property <string> tr_safe_message: "";
@@ -255,6 +256,30 @@ export component MainWindow inherits Window {
                                 Text {
                                     text: root.queue-summary;
                                     color: #475467;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                            }
+                        }
+                        Rectangle {
+                            background: #ecfdf3;
+                            border-radius: 12px;
+                            border-color: #abefc6;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 18px;
+                                spacing: 8px;
+                                Text {
+                                    text: root.is-rtl ? "صرفه‌جویی واقعی فضای ذخیره‌سازی" : "Actual storage savings";
+                                    color: #067647;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.storage-summary;
+                                    color: #344054;
                                     font-size: 13px;
                                     wrap: word-wrap;
                                     horizontal-alignment: root.is-rtl ? right : left;
