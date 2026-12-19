@@ -149,11 +149,11 @@ fn history_summary() -> String {
         }
         Err(_) => "Storage summary is currently unavailable.".into(),
     };
-    format!("{}\\n\\n{}", savings_summary, jobs.iter().map(|job| format!(
-        "#{}  ·  {:?}  ·  {} images ({} completed, {} skipped, {} failed)\\n{}",
+    format!("{}\n\n{}", savings_summary, jobs.iter().map(|job| format!(
+        "#{}  ·  {:?}  ·  {} images ({} completed, {} skipped, {} failed)\n{}",
         job.id, job.status, job.total_images, job.completed_images,
         job.skipped_images, job.failed_images, job.root_folder.display()
-    )).collect::<Vec<_>>().join("\\n\\n"))
+    )).collect::<Vec<_>>().join("\n\n"))
 }
 
 fn format_bytes(bytes: u64) -> String {
