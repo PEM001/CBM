@@ -16,6 +16,7 @@ export component MainWindow inherits Window {
     in-out property <string> tr_problems: "";
     in-out property <string> tr_refresh: "";
     in-out property <string> history-text: "";
+    in-out property <string> queue-summary: "";
     in-out property <string> problems-text: "";
     in-out property <string> tr_safe_processing: "";
     in-out property <string> tr_safe_message: "";
@@ -234,6 +235,30 @@ export component MainWindow inherits Window {
                                 Button { text: root.tr_select_scan; enabled: root.scan-enabled; clicked => { root.select-folder(); } }
                                 Text { text: root.selected-folder; color: #475467; font-size: 12px; wrap: word-wrap; horizontal-alignment: root.is-rtl ? right : left; }
                                 Text { text: root.scan-summary; color: #2563eb; font-size: 13px; horizontal-alignment: root.is-rtl ? right : left; }
+                            }
+                        }
+                        Rectangle {
+                            background: #ffffff;
+                            border-radius: 12px;
+                            border-color: #e4e7ec;
+                            border-width: 1px;
+                            VerticalLayout {
+                                padding: 18px;
+                                spacing: 8px;
+                                Text {
+                                    text: root.is-rtl ? "وضعیت واقعی صف SQLite" : "Live SQLite queue";
+                                    color: #20242b;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
+                                Text {
+                                    text: root.queue-summary;
+                                    color: #475467;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: root.is-rtl ? right : left;
+                                }
                             }
                         }
                         Rectangle {
