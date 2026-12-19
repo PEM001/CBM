@@ -167,6 +167,22 @@ fn format_bytes(bytes: u64) -> String {
     format!("{value:.1} {}", UNITS[unit])
 }
 
+fn storage_summary(language: &str) -> String {
+    let Ok(database) = Database::open(&database_path()) else {
+        return if language == "fa" { "آمار فضای ذخیره‌سازی در دسترس نیست.".into() } else { "Storage savings are unavailable.".into() };
+    };
+    let Ok((original, compressed, completed)) = database.get_storage_savings() else {
+        return if language == "fa" { "خواندن آمار فضای ذخیره‌سازی ممکن نیست.".into() } else { "Could not read storage savings.".into() };
+    };
+    let saved = original.saturating_sub(compressed);
+    let percent = if original == 0 { 0.0 } else { saved as f64 * 100.0 / original as f64 };
+    if language == "fa" {
+        format!("{} تصویر تکمیل‌شده · حجم اولیه {} · حجم خروجی {} · صرفه‌جویی {} ({percent:.1}٪)", completed, format_bytes(original), format_bytes(compressed), format_bytes(saved))
+    } else {
+        format!("{completed} completed images · Original {} · Output {} · Saved {} ({percent:.1}%)", format_bytes(original), format_bytes(compressed), format_bytes(saved))
+    }
+}
+
 fn queue_summary(language: &str) -> String {
     let Ok(database) = Database::open(&database_path()) else {
         return if language == "fa" { "خواندن صف پردازش ممکن نیست.".into() } else { "Could not read the processing queue.".into() };
@@ -275,6 +291,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_refresh(tr(&strings, "refresh").into());
     ui.set_history_text(history_summary().into());
     ui.set_queue_summary(queue_summary(&language).into());
+    ui.set_storage_summary(storage_summary(&language).into());
     ui.set_problems_text(problems_summary().into());
     ui.set_tr_safe_processing(tr(&strings, "safe_processing").into());
     ui.set_tr_safe_message(tr(&strings, "safe_message").into());
@@ -438,6 +455,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(window) = refresh_weak.upgrade() {
             window.set_history_text(history_summary().into());
             window.set_queue_summary(queue_summary(&resolve_language()).into());
+            window.set_storage_summary(storage_summary(&resolve_language()).into());
             window.set_problems_text(problems_summary().into());
         }
     });
