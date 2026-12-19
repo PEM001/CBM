@@ -132,9 +132,16 @@ fn now_unix() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|value| value.as_secs() as i64).unwrap_or(0)
 }
 
-fn history_summary() -> String {
+fn history_summary(filter: &str) -> String {
     let Ok(database) = Database::open(&database_path()) else { return "No history available yet.".into(); };
-    let Ok(jobs) = database.get_recent_jobs(30) else { return "Could not read processing history.".into(); };
+    let Ok(jobs) = database.get_recent_jobs(100) else { return "Could not read processing history.".into(); };
+    let needle = filter.trim().to_lowercase();
+    let filtered = jobs.iter().filter(|job| {
+        needle.is_empty()
+            || job.id.to_string().contains(&needle)
+            || format!("{:?}", job.status).to_lowercase().contains(&needle)
+            || job.root_folder.to_string_lossy().to_lowercase().contains(&needle)
+    }).collect::<Vec<_>>();
     if jobs.is_empty() { return "No processing batches have been recorded yet.".into(); }
     let savings_summary = match database.get_storage_savings() {
         Ok((original, compressed, completed)) => {
@@ -142,18 +149,24 @@ fn history_summary() -> String {
             let percent = if original == 0 { 0.0 } else { saved as f64 * 100.0 / original as f64 };
             format!(
                 "All-time storage summary: {completed} completed images · {} original · {} output · {} saved ({percent:.1}%)",
-                format_bytes(original),
-                format_bytes(compressed),
-                format_bytes(saved),
+                format_bytes(original), format_bytes(compressed), format_bytes(saved),
             )
         }
         Err(_) => "Storage summary is currently unavailable.".into(),
     };
-    format!("{}\n\n{}", savings_summary, jobs.iter().map(|job| format!(
-        "#{}  ·  {:?}  ·  {} images ({} completed, {} skipped, {} failed)\n{}",
+    if filtered.is_empty() {
+        return format!("{savings_summary}\\n\\nNo matching processing batches were found.");
+    }
+    let heading = if needle.is_empty() {
+        format!("Showing {} recent batches", filtered.len())
+    } else {
+        format!("{} matching batches ({} recent)", filtered.len(), jobs.len())
+    };
+    format!("{}\\n{}\\n\\n{}", savings_summary, heading, filtered.iter().map(|job| format!(
+        "#{}  ·  {:?}  ·  {} images ({} completed, {} skipped, {} failed)\\n{}",
         job.id, job.status, job.total_images, job.completed_images,
         job.skipped_images, job.failed_images, job.root_folder.display()
-    )).collect::<Vec<_>>().join("\n\n"))
+    )).collect::<Vec<_>>().join("\\n\\n"))
 }
 
 fn format_bytes(bytes: u64) -> String {
@@ -313,7 +326,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.set_tr_history(tr(&strings, "history").into());
     ui.set_tr_problems(tr(&strings, "problems").into());
     ui.set_tr_refresh(tr(&strings, "refresh").into());
-    ui.set_history_text(history_summary().into());
+    ui.set_history_text(history_summary("").into());
     ui.set_queue_summary(queue_summary(&language).into());
     ui.set_storage_summary(storage_summary(&language).into());
     ui.set_problems_text(problems_summary("", &language).into());
@@ -477,7 +490,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let refresh_weak = ui.as_weak();
     ui.on_refresh_data(move || {
         if let Some(window) = refresh_weak.upgrade() {
-            window.set_history_text(history_summary().into());
+            window.set_history_text(history_summary("").into());
             window.set_queue_summary(queue_summary(&resolve_language()).into());
             window.set_storage_summary(storage_summary(&resolve_language()).into());
             window.set_problems_text(problems_summary("", &resolve_language()).into());
@@ -489,6 +502,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(window) = filter_weak.upgrade() {
             let language = resolve_language();
             window.set_problems_text(problems_summary(&filter, &language).into());
+        }
+    });
+
+    let history_filter_weak = ui.as_weak();
+    ui.on_filter_history(move |filter| {
+        if let Some(window) = history_filter_weak.upgrade() {
+            window.set_history_text(history_summary(&filter).into());
         }
     });
 
@@ -590,7 +610,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let language = resolve_language();
                         let queue = queue_summary(&language);
                         let storage = storage_summary(&language);
-                        let history = history_summary();
+                        let history = history_summary("");
                         let _ = slint::invoke_from_event_loop(move || {
                             if let Some(window) = weak.upgrade() {
                                 let fraction = if stats.total == 0 { 0.0 } else { stats.processed as f32 / stats.total as f32 };
